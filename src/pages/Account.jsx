@@ -137,8 +137,13 @@ const Account = () => {
               @{user.username}
             </span>
           </h1>
+          {(dashboard?.user?.email || user.email) && (
+            <p className="text-xs font-bold opacity-80 mt-2">
+              {dashboard?.user?.email || user.email}
+            </p>
+          )}
           {user.createdAt && (
-            <p className="text-xs font-bold opacity-70 mt-2">
+            <p className="text-xs font-bold opacity-70 mt-1">
               Member since {new Date(user.createdAt).toLocaleDateString()}
             </p>
           )}

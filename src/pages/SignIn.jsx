@@ -7,7 +7,7 @@ import { useAuth } from "../context/useAuth";
 const SignIn = () => {
   const navigate = useNavigate();
   const { setSession } = useAuth();
-  const [username, setUsername] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -17,7 +17,7 @@ const SignIn = () => {
     setError("");
     try {
       setLoading(true);
-      const res = await signInUser({ username: username.trim(), password });
+      const res = await signInUser({ identifier: identifier.trim(), password });
       const data = res.data?.data;
       if (data?.token && data?.user) {
         setSession(data.token, data.user);
@@ -56,30 +56,35 @@ const SignIn = () => {
           </span>
         </h1>
         <p className="text-sm opacity-80 mb-6">
-          Sign in with your unique username to access your personal dashboard.
+          Sign in with your username or email to access your dashboard.
         </p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
-            <label htmlFor="signin-username" className="block text-sm font-bold mb-1.5">
-              Username
+            <label htmlFor="signin-identifier" className="block text-sm font-bold mb-1.5">
+              Username or Email
             </label>
             <input
-              id="signin-username"
+              id="signin-identifier"
               type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="your_username"
-              maxLength={24}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="your_username or you@example.com"
+              maxLength={120}
               required
               className="nb-input w-full px-4 py-3 text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="signin-password" className="block text-sm font-bold mb-1.5">
-              Password
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label htmlFor="signin-password" className="block text-sm font-bold">
+                Password
+              </label>
+              <Link to="/forgot-password" className="text-xs font-bold underline">
+                Forgot password?
+              </Link>
+            </div>
             <input
               id="signin-password"
               type="password"

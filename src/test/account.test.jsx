@@ -9,16 +9,24 @@ vi.mock("../services/api", () => ({
   getStoredAuthToken: vi.fn(() => localStorage.getItem("bokbok_auth_token") || ""),
   signUpUser: vi.fn(),
   signInUser: vi.fn(),
+  requestPasswordReset: vi.fn(),
+  resetPassword: vi.fn(),
   getAccountDashboard: vi.fn(),
   clearAccountHistory: vi.fn(),
   deleteAccount: vi.fn(),
 }));
 
-import { getAccountDashboard, signUpUser } from "../services/api";
+import {
+  getAccountDashboard,
+  requestPasswordReset,
+  resetPassword,
+  signUpUser,
+} from "../services/api";
 import { AuthProvider } from "../context/AuthContext";
 import Account from "../pages/Account";
 import SignIn from "../pages/SignIn";
 import SignUp from "../pages/SignUp";
+import ForgotPassword from "../pages/ForgotPassword";
 
 function renderApp(route = "/account") {
   return render(
@@ -29,6 +37,7 @@ function renderApp(route = "/account") {
             <Route path="/account" element={<Account />} />
             <Route path="/signin" element={<SignIn />} />
             <Route path="/signup" element={<SignUp />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
           </Routes>
         </MemoryRouter>
       </AuthProvider>
@@ -36,7 +45,7 @@ function renderApp(route = "/account") {
   );
 }
 
-describe("BokBok Optional Account, SignUp, SignIn & /account Dashboard", () => {
+describe("BokBok Optional Account, Email SignUp, Forgot Password & /account Dashboard", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
@@ -49,10 +58,11 @@ describe("BokBok Optional Account, SignUp, SignIn & /account Dashboard", () => {
     expect(screen.getByRole("link", { name: /Create Unique Username/i })).toBeInTheDocument();
   });
 
-  it("allows signing up with a unique username and renders the /account dashboard", async () => {
+  it("allows signing up with a unique username + email and renders the /account dashboard", async () => {
     const fakeUser = {
       id: "u1",
       username: "unique_otter",
+      email: "otter@example.com",
       stats: { roomsCreated: 2, messagesSent: 15, gamesPlayed: 4, gamesWon: 3, gamesDrawn: 0 },
       createdAt: new Date().toISOString(),
     };
@@ -86,6 +96,9 @@ describe("BokBok Optional Account, SignUp, SignIn & /account Dashboard", () => {
     fireEvent.change(screen.getByLabelText(/Unique Username/i), {
       target: { value: "unique_otter" },
     });
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: "otter@example.com" },
+    });
     fireEvent.change(screen.getByLabelText(/^Password/i), {
       target: { value: "StrongPass123" },
     });
@@ -96,8 +109,44 @@ describe("BokBok Optional Account, SignUp, SignIn & /account Dashboard", () => {
 
     await waitFor(() => {
       expect(screen.getByText("@unique_otter")).toBeInTheDocument();
+      expect(screen.getByText("otter@example.com")).toBeInTheDocument();
       expect(screen.getByText("My VIP Lounge")).toBeInTheDocument();
       expect(screen.getByText(/Tic-Tac-Toe vs Guest/i)).toBeInTheDocument();
+    });
+  });
+
+  it("supports forgot password -> reset password flow", async () => {
+    requestPasswordReset.mockResolvedValue({
+      data: { message: "If an account with that email exists, a password reset code has been sent." },
+    });
+    resetPassword.mockResolvedValue({
+      data: { message: "Password reset successfully. You can now sign in." },
+    });
+
+    renderApp("/forgot-password");
+
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: "otter@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Send Reset Code/i }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Reset Code/i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Reset Code/i), {
+      target: { value: "ABCD1234" },
+    });
+    fireEvent.change(screen.getByLabelText(/^New Password/i), {
+      target: { value: "NewSecretPass123" },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirm New Password/i), {
+      target: { value: "NewSecretPass123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Update Password/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: /Go to Sign In/i })).toBeInTheDocument();
     });
   });
 });

@@ -8,6 +8,7 @@ const SignUp = () => {
   const navigate = useNavigate();
   const { setSession } = useAuth();
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -17,8 +18,13 @@ const SignUp = () => {
     e.preventDefault();
     setError("");
     const cleanUser = username.trim();
+    const cleanEmail = email.trim().toLowerCase();
     if (!/^[a-zA-Z0-9_]{3,24}$/.test(cleanUser)) {
       setError("Username must be 3–24 characters using letters, numbers, or underscores.");
+      return;
+    }
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setError("Please enter a valid email address.");
       return;
     }
     if (password !== confirmPassword) {
@@ -28,7 +34,7 @@ const SignUp = () => {
 
     try {
       setLoading(true);
-      const res = await signUpUser({ username: cleanUser, password });
+      const res = await signUpUser({ username: cleanUser, email: cleanEmail, password });
       const data = res.data?.data;
       if (data?.token && data?.user) {
         setSession(data.token, data.user);
@@ -47,7 +53,7 @@ const SignUp = () => {
         <title>Sign Up — BokBok</title>
         <meta
           name="description"
-          content="Create an optional BokBok account with a unique username to save your rooms and Arcade game stats."
+          content="Create an optional BokBok account with a unique username and email to save your rooms and Arcade stats."
         />
       </Helmet>
 
@@ -67,8 +73,8 @@ const SignUp = () => {
           </span>
         </h1>
         <p className="text-sm opacity-80 mb-6">
-          Claim a unique username. Signing up is completely optional — anyone can still chat
-          and play games anonymously.
+          Claim a unique username with an email for password recovery. Signing up is optional —
+          anyone can still chat and play anonymously.
         </p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -84,6 +90,22 @@ const SignUp = () => {
               placeholder="e.g. neon_otter"
               minLength={3}
               maxLength={24}
+              required
+              className="nb-input w-full px-4 py-3 text-sm"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="signup-email" className="block text-sm font-bold mb-1.5">
+              Email Address (for password recovery)
+            </label>
+            <input
+              id="signup-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              maxLength={120}
               required
               className="nb-input w-full px-4 py-3 text-sm"
             />

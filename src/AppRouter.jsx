@@ -9,6 +9,7 @@ import ArcadeTable from "./pages/ArcadeTable";
 import Account from "./pages/Account";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
+import ForgotPassword from "./pages/ForgotPassword";
 import PageNotFound from "./pages/PageNotFound";
 import BokBokRoom from "./pages/BokBokRoom";
 import PageTransition from "./components/PageTransition";
@@ -36,6 +37,7 @@ function App() {
           <Route path="/account" element={<PageTransition><Account /></PageTransition>} />
           <Route path="/signin" element={<PageTransition><SignIn /></PageTransition>} />
           <Route path="/signup" element={<PageTransition><SignUp /></PageTransition>} />
+          <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />
           <Route path="/terms" element={<PageTransition><TermsAndConditions /></PageTransition>} />
           <Route path="/privacy" element={<PageTransition><PrivacyPolicy /></PageTransition>} />
           <Route path="*" element={<PageTransition><PageNotFound /></PageTransition>} />

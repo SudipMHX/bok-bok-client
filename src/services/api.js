@@ -69,6 +69,8 @@ export const createArcadeTable = (payload) => api.post("/arcade/tables", payload
 // Auth & Account Dashboard
 export const signUpUser = (payload) => api.post("/auth/signup", payload);
 export const signInUser = (payload) => api.post("/auth/signin", payload);
+export const requestPasswordReset = (payload) => api.post("/auth/forgot-password", payload);
+export const resetPassword = (payload) => api.post("/auth/reset-password", payload);
 export const getAccountDashboard = () => api.get("/auth/dashboard");
 export const clearAccountHistory = () => api.post("/auth/clear-history");
 export const deleteAccount = () => api.delete("/auth/account");
