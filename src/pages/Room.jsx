@@ -3,6 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { createRoom, getPublicRooms, getRoomById } from "../services/api";
 import { Helmet } from "react-helmet-async";
 import { gsap, useGSAP, MOTION_ALLOWED_QUERY, prefersReducedMotion } from "../lib/gsap";
+import { ROOM_TEMPLATES } from "../components/room/roomConstants";
+import { saveAccessTicket, saveAdminToken } from "../utils/identity";
+import { generateE2eeKey } from "../utils/e2ee";
 
 const getStoredName = (roomId) => {
   try {
@@ -29,11 +32,21 @@ const Room = () => {
   const joinRoomIdInputRef = useRef(null);
 
   const [publicRooms, setPublicRooms] = useState([]);
+  const [recentRooms, setRecentRooms] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("bokbok_joined_rooms") || "[]");
+      return Array.isArray(saved) ? saved.slice(0, 6) : [];
+    } catch {
+      return [];
+    }
+  });
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
   const [createError, setCreateError] = useState("");
   const [joinError, setJoinError] = useState("");
+  const [selectedTemplate, setSelectedTemplate] = useState("standard");
+  const [enableE2EE, setEnableE2EE] = useState(false);
 
   const fetchPublicRooms = useCallback(async () => {
     try {
@@ -123,18 +136,29 @@ const Room = () => {
     const form = e.target;
     const roomName = form.room_name.value.trim();
     const expireHours = parseInt(form.expiration_time.value, 10);
-    const isPublic = form.is_public.checked;
+    const maxParticipants = parseInt(form.max_participants?.value || "50", 10);
+    const passcode = form.passcode?.value?.trim() || "";
+    const isPublic = form.is_public.checked && !enableE2EE;
     try {
       setCreating(true);
+      const e2eeKey = enableE2EE ? generateE2eeKey() : null;
       const res = await createRoom({
         roomName,
         expireHours,
         isPrivate: !isPublic,
+        isE2EE: enableE2EE,
+        template: selectedTemplate,
+        maxParticipants: Number.isFinite(maxParticipants) ? maxParticipants : 50,
+        ...(passcode ? { passcode } : {}),
       });
-      const roomId = res.data?.data?.roomId || res.data?.data?._id;
+      const created = res.data?.data;
+      const roomId = created?.roomId || created?._id;
+      if (created?.adminToken) saveAdminToken(roomId, created.adminToken);
+      if (created?.accessTicket) saveAccessTicket(roomId, created.accessTicket);
       createModalRef.current?.close();
       form.reset();
-      navigate(`/room/${roomId}`);
+      setEnableE2EE(false);
+      navigate(e2eeKey ? `/room/${roomId}#k=${e2eeKey}` : `/room/${roomId}`);
     } catch (err) {
       setCreateError(err.response?.data?.message || "Failed to create room.");
     } finally {
@@ -284,6 +308,55 @@ const Room = () => {
 
       {/* Public Rooms Section */}
       <section className="w-full max-w-6xl px-2 sm:px-6">
+        {recentRooms.length > 0 && (
+          <div className="mb-10">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-bold">Recent Rooms</h2>
+                <span className="nb-badge bg-[#FFEB3B] text-black border-black">
+                  {recentRooms.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.removeItem("bokbok_joined_rooms");
+                  } catch {
+                    // ignore
+                  }
+                  setRecentRooms([]);
+                }}
+                className="text-xs font-bold underline cursor-pointer hover:text-[#FF5252]"
+              >
+                Clear history
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              {recentRooms.map((item) => (
+                <button
+                  key={item.roomId}
+                  type="button"
+                  onClick={() => navigate(`/room/${item.roomId}`)}
+                  className="nb-btn nb-btn-white px-3.5 py-2 text-xs"
+                >
+                  <span className="font-bold truncate max-w-[140px]">
+                    {item.roomName || "Room"}
+                  </span>
+                  <span className="font-mono opacity-65">
+                    #{item.roomId?.slice(-6)}
+                  </span>
+                  {item.nickname && (
+                    <span className="px-1.5 py-0.5 bg-[#FFEB3B] border border-black text-[10px]">
+                      {item.nickname}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
             <h2 className="text-2xl md:text-3xl font-bold">
@@ -401,6 +474,12 @@ const Room = () => {
                         {room.roomName?.[0]?.toUpperCase() || "R"}
                       </div>
                       <div className="flex items-center gap-1.5">
+                        {room.template && room.template !== "standard" && (
+                          <span className="nb-badge bg-[#FFEB3B] text-black border-black">
+                            {ROOM_TEMPLATES.find((t) => t.id === room.template)?.label ||
+                              room.template}
+                          </span>
+                        )}
                         <span className="nb-badge bg-[#2196F3] text-black border-black">
                           Public
                         </span>
@@ -490,38 +569,111 @@ const Room = () => {
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="create-room-expiration"
+                  className="block font-bold text-sm mb-1.5"
+                >
+                  Expiry (1–24h)
+                </label>
+                <input
+                  id="create-room-expiration"
+                  type="number"
+                  name="expiration_time"
+                  className="nb-input w-full px-3.5 py-2.5 text-sm"
+                  placeholder="e.g. 2"
+                  min={1}
+                  max={24}
+                  required
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="create-room-capacity"
+                  className="block font-bold text-sm mb-1.5"
+                >
+                  Max Users (2–100)
+                </label>
+                <input
+                  id="create-room-capacity"
+                  type="number"
+                  name="max_participants"
+                  defaultValue={50}
+                  className="nb-input w-full px-3.5 py-2.5 text-sm"
+                  min={2}
+                  max={100}
+                />
+              </div>
+            </div>
+
             <div>
               <label
-                htmlFor="create-room-expiration"
+                htmlFor="create-room-passcode"
                 className="block font-bold text-sm mb-1.5"
               >
-                Expiration Time (max 24h)
+                Passcode (Optional, 4–40 chars)
               </label>
               <input
-                id="create-room-expiration"
-                type="number"
-                name="expiration_time"
+                id="create-room-passcode"
+                type="password"
+                name="passcode"
+                minLength={4}
+                maxLength={40}
                 className="nb-input w-full px-3.5 py-2.5 text-sm"
-                placeholder="Type hours (e.g. 1, 2)"
-                min={1}
-                max={24}
-                required
+                placeholder="Leave blank for open entry"
               />
             </div>
 
-            <div className="p-3 border-[3px] border-[var(--nb-border)] bg-[var(--nb-bg)]">
-              <span className="block font-bold text-sm mb-2">
-                Public or Private?
+            <div>
+              <span className="block font-bold text-sm mb-1.5">Room Template</span>
+              <div className="grid grid-cols-2 gap-2">
+                {ROOM_TEMPLATES.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => setSelectedTemplate(tpl.id)}
+                    className={`text-left p-2.5 border-2 border-black cursor-pointer transition-all ${
+                      selectedTemplate === tpl.id
+                        ? `${tpl.bg === "bg-white" ? "bg-[#FFEB3B]" : tpl.bg} shadow-[3px_3px_0px_#000]`
+                        : "bg-white hover:bg-[#FFFBEB]"
+                    }`}
+                  >
+                    <div className="font-bold text-xs">{tpl.label}</div>
+                    <div className="text-[11px] opacity-75 leading-tight mt-0.5">
+                      {tpl.desc}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-3 border-[3px] border-[var(--nb-border)] bg-[var(--nb-bg)] flex flex-col gap-2.5">
+              <span className="block font-bold text-sm">
+                Privacy &amp; Visibility
               </span>
               <label className="flex items-center gap-3 cursor-pointer">
                 <input
                   name="is_public"
                   type="checkbox"
                   defaultChecked={false}
-                  className="nb-checkbox"
+                  disabled={enableE2EE}
+                  className="nb-checkbox disabled:opacity-40"
                 />
                 <span className="text-sm font-normal select-none">
                   Make it public (visible in room list)
+                </span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  name="is_e2ee"
+                  type="checkbox"
+                  checked={enableE2EE}
+                  onChange={(e) => setEnableE2EE(e.target.checked)}
+                  className="nb-checkbox"
+                />
+                <span className="text-sm font-normal select-none">
+                  Zero-Knowledge E2EE (key stays in URL #fragment, private only)
                 </span>
               </label>
             </div>

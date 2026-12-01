@@ -1,10 +1,11 @@
 import { useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { gsap, useGSAP, MOTION_ALLOWED_QUERY } from "../lib/gsap";
 
 const PageNotFound = () => {
   const containerRef = useRef(null);
+  const navigate = useNavigate();
 
   useGSAP(
     () => {
@@ -63,7 +64,11 @@ const PageNotFound = () => {
           data-404-item
           className="flex flex-col sm:flex-row justify-center items-center gap-4"
         >
-          <Link to="" className="nb-btn nb-btn-yellow px-7 py-3.5 text-base w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/room"))}
+            className="nb-btn nb-btn-yellow px-7 py-3.5 text-base w-full sm:w-auto"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
@@ -80,7 +85,7 @@ const PageNotFound = () => {
               />
             </svg>
             Go Back
-          </Link>
+          </button>
           <Link to="/" className="nb-btn nb-btn-white px-7 py-3.5 text-base w-full sm:w-auto">
             Go Homepage
             <svg

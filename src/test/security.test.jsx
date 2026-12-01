@@ -1,11 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 
 vi.mock('../services/api', () => ({
   getRoomById: vi.fn(),
   getMessages: vi.fn(),
+  verifyRoomAccess: vi.fn(),
+  toggleRoomLock: vi.fn(),
+  createOneTimeInvite: vi.fn(),
+  burnRoomNow: vi.fn(),
+  getStoredAuthToken: vi.fn(() => ''),
 }));
 
 vi.mock('socket.io-client', () => ({
@@ -20,6 +25,13 @@ import { getRoomById, getMessages } from '../services/api';
 import BokBokRoom from '../pages/BokBokRoom';
 import Home from '../pages/Home';
 import Footer from '../components/Footer';
+import {
+  decryptMessage,
+  encryptMessage,
+  extractKeyFromHash,
+  generateE2eeKey,
+} from '../utils/e2ee';
+import { generateMysteryAlias, wipeAllLocalBokBokTraces } from '../utils/identity';
 
 function renderWithProviders(ui, { route = '/' } = {}) {
   return render(
@@ -141,5 +153,103 @@ describe('BokBok Frontend Security Tests', () => {
       expect(rel).toContain('noopener');
       expect(rel).toContain('noreferrer');
     }
+  });
+
+  it('encrypts and decrypts E2EE payloads via Web Crypto and rejects wrong keys', async () => {
+    const key = generateE2eeKey();
+    const otherKey = generateE2eeKey();
+    expect(extractKeyFromHash(`#k=${key}`)).toBe(key);
+
+    const { ciphertext, iv } = await encryptMessage('Top secret BokBok note', key);
+    expect(ciphertext).not.toContain('Top secret');
+
+    const good = await decryptMessage(ciphertext, iv, key);
+    expect(good).toEqual({ ok: true, text: 'Top secret BokBok note' });
+
+    const bad = await decryptMessage(ciphertext, iv, otherKey);
+    expect(bad.ok).toBe(false);
+  });
+
+  it('generates valid mystery aliases and wipes all local BokBok traces on panic wipe', () => {
+    const alias = generateMysteryAlias();
+    expect(alias.length).toBeGreaterThan(2);
+    expect(alias.length).toBeLessThanOrEqual(30);
+
+    localStorage.setItem('bokbok_name_r1', 'Alice');
+    localStorage.setItem('bokbok_joined_rooms', '[]');
+    sessionStorage.setItem('bokbok_pid_r1', 'abc123');
+    sessionStorage.setItem('bokbok_admin_r1', 'secret');
+    localStorage.setItem('unrelated_key', 'keep');
+
+    wipeAllLocalBokBokTraces();
+
+    expect(localStorage.getItem('bokbok_name_r1')).toBeNull();
+    expect(localStorage.getItem('bokbok_joined_rooms')).toBeNull();
+    expect(sessionStorage.getItem('bokbok_pid_r1')).toBeNull();
+    expect(sessionStorage.getItem('bokbok_admin_r1')).toBeNull();
+    expect(localStorage.getItem('unrelated_key')).toBe('keep');
+  });
+
+  it('blocks message history and shows passcode gate for passcode-protected rooms', async () => {
+    localStorage.setItem('bokbok_name_pass123', 'Alice');
+    getRoomById.mockResolvedValue({
+      data: {
+        data: {
+          roomId: 'pass123',
+          roomName: 'Vault Room',
+          hasPasscode: true,
+          expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+        },
+      },
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/room/:id" element={<BokBokRoom />} />
+      </Routes>,
+      { route: '/room/pass123' }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Passcode Protected')).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText('Room passcode')).toBeInTheDocument();
+    expect(getMessages).not.toHaveBeenCalled();
+  });
+
+  it('opens Privacy Dashboard and clears traces via Panic Wipe button', async () => {
+    localStorage.setItem('bokbok_name_priv123', 'Alice');
+    getRoomById.mockResolvedValue({
+      data: {
+        data: {
+          roomId: 'priv123',
+          roomName: 'Privacy Room',
+          isE2EE: false,
+          expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+        },
+      },
+    });
+    getMessages.mockResolvedValue({ data: { data: { messages: [] } } });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<div>Home Landing</div>} />
+        <Route path="/room/:id" element={<BokBokRoom />} />
+      </Routes>,
+      { route: '/room/priv123' }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Privacy dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByLabelText('Privacy dashboard'));
+    expect(screen.getByText('Privacy & Ephemerality')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText(/Panic Wipe Local Traces/i));
+    expect(localStorage.getItem('bokbok_name_priv123')).toBeNull();
+    await waitFor(() => {
+      expect(screen.getByText('Home Landing')).toBeInTheDocument();
+    });
   });
 });

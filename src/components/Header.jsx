@@ -1,19 +1,27 @@
 import { Link, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { gsap, useGSAP, MOTION_ALLOWED_QUERY } from "../lib/gsap";
+import { useAuth } from "../context/useAuth";
 
-const menuItems = [
+const baseMenuItems = [
   { name: "Home", path: "/" },
   { name: "Room", path: "/room" },
+  { name: "Arcade", path: "/arcade" },
   { name: "About", path: "/about" },
   { name: "Contact", path: "/contact" },
 ];
 
 const Header = () => {
   const location = useLocation();
+  const { user } = useAuth();
   const navRef = useRef(null);
   const dropdownRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const menuItems = [
+    ...baseMenuItems,
+    { name: user ? `@${user.username}` : "Account", path: "/account" },
+  ];
 
   useEffect(() => {
     if (!menuOpen) return;
