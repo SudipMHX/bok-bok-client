@@ -1,69 +1,100 @@
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { gsap, useGSAP, MOTION_ALLOWED_QUERY } from "../lib/gsap";
 
 const PageNotFound = () => {
+  const containerRef = useRef(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_ALLOWED_QUERY, () => {
+        gsap.from("[data-404-item]", {
+          y: 22,
+          opacity: 0,
+          duration: 0.45,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        });
+      });
+    },
+    { scope: containerRef }
+  );
+
   return (
-    <div className="min-h-screen bg-base-100 flex flex-col items-center pb-20 rounded-4xl">
+    <div
+      ref={containerRef}
+      className="min-h-[75vh] flex flex-col items-center justify-center pb-16 px-2 sm:px-6"
+    >
       <Helmet>
         <title>404 Page Not Found — BokBok</title>
-        <meta name="description" content="The page you're looking for doesn't exist on BokBok." />
+        <meta
+          name="description"
+          content="The page you're looking for doesn't exist on BokBok."
+        />
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
-      {/* Dynamic Background Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/20 blur-[100px] rounded-full -z-10 pointer-events-none"></div>
-      <div className="absolute top-[20%] right-[-5%] w-[30%] h-[50%] bg-secondary/20 blur-[120px] rounded-full -z-10 pointer-events-none"></div>
 
-      {/* Hero Section */}
-      <section className="px-4 sm:px-6 lg:px-8 pt-20 pb-16 lg:pt-32 lg:pb-24 text-center">
-        <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 animate-fade-in-up">
-          <span className="text-9xl bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
+      <section className="nb-card-lg max-w-2xl w-full p-8 sm:p-12 text-center">
+        <div data-404-item className="mb-6 flex justify-center">
+          <span className="inline-block bg-[#FF5252] text-black border-[4px] border-black shadow-[6px_6px_0px_var(--nb-shadow-color)] px-8 py-3 text-6xl sm:text-8xl font-bold tracking-tight">
             404
           </span>
-          <br className="hidden md:block" /> Page Not Found
+        </div>
+
+        <h1
+          data-404-item
+          className="text-3xl sm:text-5xl font-bold tracking-tight mb-4"
+        >
+          Page Not Found
         </h1>
 
-        <p className="mt-6 text-lg md:text-xl text-base-content/70 max-w-2xl mx-auto mb-10 leading-relaxed animate-fade-in-up animation-delay-100">
+        <p
+          data-404-item
+          className="text-base sm:text-lg opacity-85 max-w-xl mx-auto mb-8 leading-relaxed"
+        >
           Oops! The page you're looking for doesn't exist. It might have been
           moved or deleted. Please check the URL or return to the homepage.
         </p>
 
-        <div className="flex flex-col sm:flex-row justify-center items-center gap-4 animate-fade-in-up animation-delay-200">
-          <Link
-            to=""
-            className="btn btn-primary btn-lg rounded-full px-8 shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-shadow"
-          >
-            Go Back
+        <div
+          data-404-item
+          className="flex flex-col sm:flex-row justify-center items-center gap-4"
+        >
+          <Link to="" className="nb-btn nb-btn-yellow px-7 py-3.5 text-base w-full sm:w-auto">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
-              strokeWidth={2}
+              strokeWidth={2.5}
               stroke="currentColor"
-              className="w-5 h-5 ml-2"
+              className="w-5 h-5"
+              aria-hidden="true"
             >
               <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeLinecap="square"
+                strokeLinejoin="miter"
                 d="M10.5 4.5 3 12m0 0 7.5 7.5M3 12h18"
               />
             </svg>
+            Go Back
           </Link>
-          <Link
-            to="/"
-            className="btn btn-ghost btn-lg rounded-full px-8 border border-base-content/10 hover:bg-base-content/5"
-          >
+          <Link to="/" className="nb-btn nb-btn-white px-7 py-3.5 text-base w-full sm:w-auto">
             Go Homepage
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
-              strokeWidth={2}
+              strokeWidth={2.5}
               stroke="currentColor"
-              className="w-5 h-5 ml-2"
+              className="w-5 h-5"
+              aria-hidden="true"
             >
               <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeLinecap="square"
+                strokeLinejoin="miter"
                 d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
               />
             </svg>

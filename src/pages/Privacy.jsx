@@ -1,47 +1,87 @@
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { gsap, useGSAP, MOTION_ALLOWED_QUERY } from "../lib/gsap";
 
 const Section = ({ title, children }) => (
-  <div className="mb-10">
-    <h2 className="text-xl font-bold mb-3 text-base-content">{title}</h2>
-    <div className="text-base-content/70 leading-relaxed space-y-3">{children}</div>
-  </div>
+  <section className="nb-card p-6 sm:p-7">
+    <h2 className="text-xl font-bold mb-3">{title}</h2>
+    <div className="opacity-85 leading-relaxed space-y-3 text-sm sm:text-base">
+      {children}
+    </div>
+  </section>
 );
 
 export default function PrivacyPolicy() {
+  const containerRef = useRef(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_ALLOWED_QUERY, () => {
+        gsap.from("[data-legal-header]", {
+          y: 18,
+          opacity: 0,
+          duration: 0.45,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        });
+
+        gsap.from("[data-legal-body] > section", {
+          y: 18,
+          opacity: 0,
+          duration: 0.4,
+          stagger: 0.06,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: "[data-legal-body]",
+            start: "top 85%",
+            once: true,
+          },
+        });
+      });
+    },
+    { scope: containerRef }
+  );
+
   return (
-    <div className="min-h-screen bg-base-100 pb-24 rounded-4xl">
+    <div ref={containerRef} className="min-h-screen pb-16">
       <Helmet>
         <title>Privacy Policy — BokBok</title>
-        <meta name="description" content="Read BokBok's Privacy Policy to learn how we handle your data and protect your privacy on our real-time chat platform." />
+        <meta
+          name="description"
+          content="Read BokBok's Privacy Policy to learn how we handle your data and protect your privacy on our real-time chat platform."
+        />
         <link rel="canonical" href="https://bok-bok.vercel.app/privacy" />
         <meta name="robots" content="index, follow" />
       </Helmet>
 
-      {/* Background glows */}
-      <div className="absolute top-[-10%] right-[-5%] w-[40%] h-[40%] bg-secondary/20 blur-[120px] rounded-full -z-10 pointer-events-none" />
-      <div className="absolute top-[30%] left-[-10%] w-[30%] h-[50%] bg-primary/20 blur-[100px] rounded-full -z-10 pointer-events-none" />
-
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 md:pt-24">
+      <div className="max-w-3xl mx-auto px-2 sm:px-6 pt-12 md:pt-16">
         {/* Header */}
-        <div className="mb-12 animate-fade-in-up">
-          <div className="inline-flex items-center gap-2 badge badge-secondary badge-outline mb-4 px-4 py-3 text-xs font-semibold tracking-wider uppercase">
-            Legal
+        <div className="mb-10">
+          <div data-legal-header className="mb-4">
+            <span className="nb-badge bg-[#2196F3] text-black border-black">
+              Legal
+            </span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-4">
+          <h1
+            data-legal-header
+            className="text-4xl md:text-5xl font-bold tracking-tight mb-4"
+          >
             Privacy{" "}
-            <span className="bg-gradient-to-r from-secondary via-primary to-accent bg-clip-text text-transparent">
+            <span className="inline-block bg-[#FFEB3B] text-black px-3 py-0.5 border-[3px] border-black shadow-[4px_4px_0px_var(--nb-shadow-color)]">
               Policy
             </span>
           </h1>
-          <p className="text-base-content/60 text-lg">
-            Last updated: <span className="font-medium text-base-content/80">March 13, 2026</span>
+          <p data-legal-header className="opacity-80 text-base sm:text-lg">
+            Last updated: <span className="font-bold">March 13, 2026</span>
           </p>
-          <div className="divider mt-6" />
         </div>
 
         {/* Body */}
-        <div className="animate-fade-in-up animation-delay-100">
+        <div data-legal-body className="space-y-6">
           <Section title="1. Introduction">
             <p>
               BokBok ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy
@@ -54,15 +94,15 @@ export default function PrivacyPolicy() {
             <p>BokBok is designed with minimal data collection in mind. We may collect:</p>
             <ul className="list-disc list-inside space-y-1.5 mt-2 ml-2">
               <li>
-                <strong className="text-base-content/90">Display Names:</strong> The nickname you choose
+                <strong>Display Names:</strong> The nickname you choose
                 when joining a room. This is stored in your browser's local storage only.
               </li>
               <li>
-                <strong className="text-base-content/90">Chat Messages:</strong> Messages sent in rooms
+                <strong>Chat Messages:</strong> Messages sent in rooms
                 are stored temporarily in our database and deleted when the room expires.
               </li>
               <li>
-                <strong className="text-base-content/90">Usage Data:</strong> We may collect anonymous
+                <strong>Usage Data:</strong> We may collect anonymous
                 usage data (e.g., page visits, browser type) via server logs for operational purposes.
               </li>
             </ul>
@@ -80,7 +120,11 @@ export default function PrivacyPolicy() {
 
           <Section title="4. Local Storage">
             <p>
-              BokBok uses your browser's <code className="bg-base-300 px-1.5 py-0.5 rounded text-sm font-mono">localStorage</code> to remember your chosen nickname for each chat room. This data lives
+              BokBok uses your browser's{" "}
+              <code className="bg-[#FFEB3B] text-black border-2 border-black px-1.5 py-0.5 text-sm font-mono font-bold">
+                localStorage
+              </code>{" "}
+              to remember your chosen nickname for each chat room. This data lives
               entirely on your device and is never transmitted to our servers independently. You can clear
               it at any time through your browser settings.
             </p>
@@ -144,7 +188,10 @@ export default function PrivacyPolicy() {
           <Section title="12. Contact Us">
             <p>
               If you have any questions or concerns about this Privacy Policy, please contact us at{" "}
-              <a href="mailto:hello@bok-bok.vercel.app" className="text-primary font-medium hover:underline">
+              <a
+                href="mailto:hello@bok-bok.vercel.app"
+                className="font-bold underline decoration-2 underline-offset-2 hover:bg-[#FFEB3B] hover:text-black px-1"
+              >
                 hello@bok-bok.vercel.app
               </a>
               .
@@ -153,10 +200,13 @@ export default function PrivacyPolicy() {
         </div>
 
         {/* Footer nav */}
-        <div className="divider mt-10" />
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 text-sm text-base-content/50">
-          <Link to="/" className="hover:text-primary transition-colors">← Back to Home</Link>
-          <Link to="/terms" className="hover:text-primary transition-colors">Terms &amp; Conditions →</Link>
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <Link to="/" className="nb-btn nb-btn-white px-5 py-2.5 text-sm">
+            ← Back to Home
+          </Link>
+          <Link to="/terms" className="nb-btn nb-btn-yellow px-5 py-2.5 text-sm">
+            Terms &amp; Conditions →
+          </Link>
         </div>
       </div>
     </div>

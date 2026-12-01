@@ -1,45 +1,40 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+
+const MotionDiv = motion.div;
 
 const pageVariants = {
   initial: {
     opacity: 0,
-    y: 15,
-    scale: 0.98,
-    filter: "blur(4px)",
+    y: 10,
   },
   in: {
     opacity: 1,
     y: 0,
-    scale: 1,
-    filter: "blur(0px)",
   },
   out: {
     opacity: 0,
-    y: -10,
-    scale: 0.98,
-    filter: "blur(4px)",
+    y: -8,
   },
 };
 
-const pageTransition = {
-  type: "spring",
-  stiffness: 260,
-  damping: 30,
-  mass: 0.8,
-};
-
 const PageTransition = ({ children }) => {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
-    <motion.div
-      initial="initial"
+    <MotionDiv
+      initial={shouldReduceMotion ? false : "initial"}
       animate="in"
-      exit="out"
+      exit={shouldReduceMotion ? undefined : "out"}
       variants={pageVariants}
-      transition={pageTransition}
+      transition={
+        shouldReduceMotion
+          ? { duration: 0 }
+          : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
+      }
       className="w-full"
     >
       {children}
-    </motion.div>
+    </MotionDiv>
   );
 };
 

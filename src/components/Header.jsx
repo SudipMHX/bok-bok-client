@@ -1,5 +1,6 @@
-import { Link } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useRef } from "react";
+import { gsap, useGSAP, MOTION_ALLOWED_QUERY } from "../lib/gsap";
 
 const menuItems = [
   { name: "Home", path: "/" },
@@ -7,119 +8,112 @@ const menuItems = [
   { name: "About", path: "/about" },
   { name: "Contact", path: "/contact" },
 ];
-const themeOptions = [
-  { name: "Light", value: "light" },
-  { name: "Dark", value: "dark" },
-  { name: "Lofi", value: "lofi" },
-  { name: "Black", value: "black" },
-  { name: "Acid", value: "acid" },
-  { name: "Night", value: "night" },
-  { name: "Synthwave", value: "synthwave" },
-  { name: "Valentine", value: "valentine" },
-  { name: "Halloween", value: "halloween" },
-];
 
 const Header = () => {
-  // Initialize theme from localStorage or default
-  const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
+  const location = useLocation();
+  const navRef = useRef(null);
 
-  // Update data-theme and localStorage when theme changes
-  useEffect(() => {
-    localStorage.setItem("theme", theme);
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
-
-  const handleThemeChange = (e) => {
-    setTheme(e.target.value);
-  };
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_ALLOWED_QUERY, () => {
+        gsap.from(navRef.current, {
+          y: -16,
+          opacity: 0,
+          duration: 0.45,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        });
+      });
+    },
+    { scope: navRef }
+  );
 
   return (
-    <>
-      <nav className="mt-4">
-        <div className="navbar bg-base-300 shadow-sm rounded-4xl">
-          <div className="navbar-start">
-            <div className="dropdown">
-              <div
-                tabIndex={0}
-                role="button"
-                className="btn btn-ghost lg:hidden"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M4 6h16M4 12h8m-8 6h16"
-                  />
-                </svg>
-              </div>
-              <ul
-                tabIndex="-1"
-                className="menu menu-sm dropdown-content bg-base-100 rounded-4xl z-1 mt-3 w-52 p-2 shadow"
-              >
-                {menuItems.map((item) => (
-                  <li key={item.path}>
-                    <Link to={item.path}>{item.name}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <Link to="/" className="btn btn-ghost text-xl rounded-4xl font-bold">
-              BokBok
-            </Link>
-          </div>
-          <div className="navbar-center hidden lg:flex">
-            <ul className="menu menu-horizontal px-1 [&>li>a]:rounded-4xl">
-              {menuItems.map((item) => (
+    <nav ref={navRef} aria-label="Main navigation" className="mt-4 relative z-30">
+      <div className="nb-card px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+        {/* Left: Brand */}
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FFEB3B] text-black border-[3px] border-black shadow-[3px_3px_0px_var(--nb-shadow-color)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_var(--nb-shadow-color)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_var(--nb-shadow-color)] transition-all font-bold text-lg sm:text-xl tracking-tight"
+        >
+          <span
+            aria-hidden="true"
+            className="w-3 h-3 bg-[#FF5252] border-2 border-black inline-block"
+          />
+          BokBok
+        </Link>
+
+        {/* Right: Desktop Nav Links + Mobile Menu */}
+        <div className="flex items-center gap-2">
+          <ul className="hidden lg:flex items-center gap-2">
+            {menuItems.map((item) => {
+              const isActive = location.pathname === item.path;
+              return (
                 <li key={item.path}>
-                  <Link to={item.path}>{item.name}</Link>
+                  <Link
+                    to={item.path}
+                    className={`px-4 py-2 font-bold text-sm border-2 transition-all inline-block ${
+                      isActive
+                        ? "bg-[#FFEB3B] text-black border-black shadow-[3px_3px_0px_var(--nb-shadow-color)]"
+                        : "border-transparent hover:border-black hover:bg-[#FFEB3B] hover:text-black"
+                    }`}
+                  >
+                    {item.name}
+                  </Link>
                 </li>
-              ))}
+              );
+            })}
+          </ul>
+
+          <div className="dropdown dropdown-end lg:hidden">
+            <button
+              type="button"
+              tabIndex={0}
+              aria-label="Open navigation menu"
+              className="nb-btn nb-btn-white px-2.5 py-2 text-sm"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.5}
+              >
+                <path
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
+                  d="M4 6h16M4 12h12m-12 6h16"
+                />
+              </svg>
+            </button>
+            <ul
+              tabIndex={-1}
+              className="dropdown-content nb-card mt-3 w-52 p-2 z-40 flex flex-col gap-1"
+            >
+              {menuItems.map((item) => {
+                const isActive = location.pathname === item.path;
+                return (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      className={`block px-3 py-2 font-bold border-2 transition-colors ${
+                        isActive
+                          ? "bg-[#FFEB3B] text-black border-black shadow-[2px_2px_0px_#000]"
+                          : "border-transparent hover:bg-[#FFEB3B]/40 hover:border-black"
+                      }`}
+                    >
+                      {item.name}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </div>
-          <div className="navbar-end">
-            <div className="dropdown">
-              <div tabIndex={0} role="button" className="btn m-1 rounded-4xl">
-                {themeOptions.find((option) => option.value === theme)?.name}
-                <svg
-                  width="12px"
-                  height="12px"
-                  className="inline-block h-2 w-2 fill-current opacity-60"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 2048 2048"
-                >
-                  <path d="M1799 349l242 241-1017 1017L7 590l242-241 775 775 775-775z"></path>
-                </svg>
-              </div>
-              <ul
-                tabIndex="-1"
-                className="dropdown-content bg-base-300 rounded-box z-1 w-52 p-2 shadow-2xl [&>li>input]:rounded-4xl"
-              >
-                {themeOptions.map((option) => (
-                  <li key={option.value}>
-                    <input
-                      type="radio"
-                      name="theme-dropdown"
-                      className="theme-controller w-full btn btn-sm btn-block btn-ghost justify-start"
-                      aria-label={option.name}
-                      value={option.value}
-                      checked={theme === option.value}
-                      onChange={handleThemeChange}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
         </div>
-      </nav>
-    </>
+      </div>
+    </nav>
   );
 };
 

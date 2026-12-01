@@ -1,21 +1,246 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: all;
+  themes: light --default;
 }
 
 @theme {
-  --animate-fade-in-up: fadeInUp 0.8s ease-out forwards;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --animate-fade-in-up: fadeInUp 0.5s ease-out forwards;
 
   @keyframes fadeInUp {
     from {
       opacity: 0;
-      transform: translateY(20px);
+      transform: translateY(12px);
     }
     to {
       opacity: 1;
       transform: translateY(0);
     }
   }
+}
+
+/* ─── Neubrutalist Design Tokens ──────────────────────────────────────────── */
+:root,
+[data-theme="light"] {
+  --nb-yellow: #FFEB3B;
+  --nb-red: #FF5252;
+  --nb-blue: #2196F3;
+  --nb-black: #000000;
+  --nb-green: #4CAF50;
+  --nb-orange: #FF9800;
+  --nb-paper: #FFFBEB;
+  --nb-white: #FFFFFF;
+
+  --nb-bg: var(--nb-paper);
+  --nb-surface: var(--nb-white);
+  --nb-surface-muted: #FEF3C7;
+  --nb-ink: var(--nb-black);
+  --nb-border: var(--nb-black);
+  --nb-shadow-color: var(--nb-black);
+
+  /* Align DaisyUI light theme tokens with the Neubrutalist palette */
+  --color-base-100: #FFFBEB;
+  --color-base-200: #FFFFFF;
+  --color-base-300: #FFEB3B;
+  --color-base-content: #000000;
+  --color-primary: #FFEB3B;
+  --color-primary-content: #000000;
+  --color-secondary: #2196F3;
+  --color-secondary-content: #000000;
+  --color-accent: #FF5252;
+  --color-accent-content: #000000;
+  --color-neutral: #000000;
+  --color-neutral-content: #FFFFFF;
+  --color-info: #2196F3;
+  --color-info-content: #000000;
+  --color-success: #4CAF50;
+  --color-success-content: #000000;
+  --color-warning: #FF9800;
+  --color-warning-content: #000000;
+  --color-error: #FF5252;
+  --color-error-content: #000000;
+}
+
+/* ─── Base Typography & Global Surface ────────────────────────────────────── */
+html,
+body {
+  font-family: var(--font-sans);
+  background-color: var(--nb-bg);
+  color: var(--nb-ink);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/* Visible WCAG-compliant keyboard focus ring */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--nb-blue);
+  outline-offset: 2px;
+}
+
+/* ─── Neubrutalist Component Primitives ───────────────────────────────────── */
+.nb-card {
+  background-color: var(--nb-surface);
+  color: var(--nb-ink);
+  border: 3px solid var(--nb-border);
+  border-radius: 0;
+  box-shadow: 5px 5px 0 0 var(--nb-shadow-color);
+}
+
+.nb-card-lg {
+  background-color: var(--nb-surface);
+  color: var(--nb-ink);
+  border: 4px solid var(--nb-border);
+  border-radius: 0;
+  box-shadow: 8px 8px 0 0 var(--nb-shadow-color);
+}
+
+.nb-card-interactive {
+  background-color: var(--nb-surface);
+  color: var(--nb-ink);
+  border: 3px solid var(--nb-border);
+  border-radius: 0;
+  box-shadow: 5px 5px 0 0 var(--nb-shadow-color);
+  transition: transform 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.nb-card-interactive:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 0 var(--nb-shadow-color);
+}
+
+.nb-card-interactive:active {
+  transform: translate(3px, 3px);
+  box-shadow: 2px 2px 0 0 var(--nb-shadow-color);
+}
+
+.nb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  border: 3px solid var(--nb-border);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 0 var(--nb-shadow-color);
+  cursor: pointer;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 120ms ease-out;
+}
+
+.nb-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 0 var(--nb-shadow-color);
+}
+
+.nb-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 0 var(--nb-shadow-color);
+}
+
+.nb-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nb-btn-yellow {
+  background-color: var(--nb-yellow);
+  color: #000000;
+  border-color: #000000;
+  box-shadow: 4px 4px 0 0 var(--nb-shadow-color);
+}
+
+.nb-btn-blue {
+  background-color: var(--nb-blue);
+  color: #000000;
+  border-color: #000000;
+  box-shadow: 4px 4px 0 0 var(--nb-shadow-color);
+}
+
+.nb-btn-red {
+  background-color: var(--nb-red);
+  color: #000000;
+  border-color: #000000;
+  box-shadow: 4px 4px 0 0 var(--nb-shadow-color);
+}
+
+.nb-btn-green {
+  background-color: var(--nb-green);
+  color: #000000;
+  border-color: #000000;
+  box-shadow: 4px 4px 0 0 var(--nb-shadow-color);
+}
+
+.nb-btn-orange {
+  background-color: var(--nb-orange);
+  color: #000000;
+  border-color: #000000;
+  box-shadow: 4px 4px 0 0 var(--nb-shadow-color);
+}
+
+.nb-btn-black {
+  background-color: #000000;
+  color: #FFFFFF;
+  border-color: var(--nb-border);
+  box-shadow: 4px 4px 0 0 var(--nb-shadow-color);
+}
+
+.nb-btn-white {
+  background-color: var(--nb-surface);
+  color: var(--nb-ink);
+}
+
+.nb-input,
+.nb-textarea {
+  background-color: #FFFFFF;
+  color: #000000;
+  border: 3px solid var(--nb-border);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 0 var(--nb-shadow-color);
+  transition: box-shadow 120ms ease-out, transform 120ms ease-out;
+}
+
+.nb-input::placeholder,
+.nb-textarea::placeholder {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.nb-input:focus,
+.nb-textarea:focus {
+  outline: 3px solid var(--nb-blue);
+  outline-offset: 0;
+  box-shadow: 5px 5px 0 0 var(--nb-shadow-color);
+}
+
+.nb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.3rem 0.6rem;
+  border: 2px solid var(--nb-border);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 0 var(--nb-shadow-color);
+}
+
+.nb-modal-box {
+  background-color: var(--nb-surface);
+  color: var(--nb-ink);
+  border: 4px solid var(--nb-border);
+  border-radius: 0;
+  box-shadow: 8px 8px 0 0 var(--nb-shadow-color);
 }
 
 @utility animation-delay-100 {
@@ -28,4 +253,16 @@
 
 @utility animation-delay-300 {
   animation-delay: 300ms;
+}
+
+/* ─── Reduced Motion Support ──────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

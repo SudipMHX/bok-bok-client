@@ -1,47 +1,87 @@
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { gsap, useGSAP, MOTION_ALLOWED_QUERY } from "../lib/gsap";
 
 const Section = ({ title, children }) => (
-  <div className="mb-10">
-    <h2 className="text-xl font-bold mb-3 text-base-content">{title}</h2>
-    <div className="text-base-content/70 leading-relaxed space-y-3">{children}</div>
-  </div>
+  <section className="nb-card p-6 sm:p-7">
+    <h2 className="text-xl font-bold mb-3">{title}</h2>
+    <div className="opacity-85 leading-relaxed space-y-3 text-sm sm:text-base">
+      {children}
+    </div>
+  </section>
 );
 
 export default function TermsAndConditions() {
+  const containerRef = useRef(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_ALLOWED_QUERY, () => {
+        gsap.from("[data-legal-header]", {
+          y: 18,
+          opacity: 0,
+          duration: 0.45,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        });
+
+        gsap.from("[data-legal-body] > section", {
+          y: 18,
+          opacity: 0,
+          duration: 0.4,
+          stagger: 0.06,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: "[data-legal-body]",
+            start: "top 85%",
+            once: true,
+          },
+        });
+      });
+    },
+    { scope: containerRef }
+  );
+
   return (
-    <div className="min-h-screen bg-base-100 pb-24 rounded-4xl">
+    <div ref={containerRef} className="min-h-screen pb-16">
       <Helmet>
         <title>Terms & Conditions — BokBok</title>
-        <meta name="description" content="Read BokBok's Terms and Conditions to understand the rules governing your use of our real-time chat platform." />
+        <meta
+          name="description"
+          content="Read BokBok's Terms and Conditions to understand the rules governing your use of our real-time chat platform."
+        />
         <link rel="canonical" href="https://bok-bok.vercel.app/terms" />
         <meta name="robots" content="index, follow" />
       </Helmet>
 
-      {/* Background glows */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 blur-[120px] rounded-full -z-10 pointer-events-none" />
-      <div className="absolute top-[30%] right-[-5%] w-[30%] h-[50%] bg-secondary/10 blur-[100px] rounded-full -z-10 pointer-events-none" />
-
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 md:pt-24">
+      <div className="max-w-3xl mx-auto px-2 sm:px-6 pt-12 md:pt-16">
         {/* Header */}
-        <div className="mb-12 animate-fade-in-up">
-          <div className="inline-flex items-center gap-2 badge badge-primary badge-outline mb-4 px-4 py-3 text-xs font-semibold tracking-wider uppercase">
-            Legal
+        <div className="mb-10">
+          <div data-legal-header className="mb-4">
+            <span className="nb-badge bg-[#FFEB3B] text-black border-black">
+              Legal
+            </span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-4">
+          <h1
+            data-legal-header
+            className="text-4xl md:text-5xl font-bold tracking-tight mb-4"
+          >
             Terms &amp;{" "}
-            <span className="bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
+            <span className="inline-block bg-[#2196F3] text-black px-3 py-0.5 border-[3px] border-black shadow-[4px_4px_0px_var(--nb-shadow-color)]">
               Conditions
             </span>
           </h1>
-          <p className="text-base-content/60 text-lg">
-            Last updated: <span className="font-medium text-base-content/80">March 13, 2026</span>
+          <p data-legal-header className="opacity-80 text-base sm:text-lg">
+            Last updated: <span className="font-bold">March 13, 2026</span>
           </p>
-          <div className="divider mt-6" />
         </div>
 
         {/* Body */}
-        <div className="animate-fade-in-up animation-delay-100">
+        <div data-legal-body className="space-y-6">
           <Section title="1. Acceptance of Terms">
             <p>
               By accessing or using BokBok ("the Service"), you agree to be bound by these Terms and
@@ -88,7 +128,10 @@ export default function TermsAndConditions() {
           <Section title="6. Privacy">
             <p>
               Your use of BokBok is also governed by our{" "}
-              <Link to="/privacy" className="text-primary font-medium hover:underline">
+              <Link
+                to="/privacy"
+                className="font-bold underline decoration-2 underline-offset-2 hover:bg-[#FFEB3B] hover:text-black px-1"
+              >
                 Privacy Policy
               </Link>
               , which is incorporated into these Terms by reference.
@@ -122,7 +165,10 @@ export default function TermsAndConditions() {
           <Section title="10. Contact">
             <p>
               If you have any questions about these Terms, please contact us at{" "}
-              <a href="mailto:hello@bok-bok.vercel.app" className="text-primary font-medium hover:underline">
+              <a
+                href="mailto:hello@bok-bok.vercel.app"
+                className="font-bold underline decoration-2 underline-offset-2 hover:bg-[#FFEB3B] hover:text-black px-1"
+              >
                 hello@bok-bok.vercel.app
               </a>
               .
@@ -131,10 +177,13 @@ export default function TermsAndConditions() {
         </div>
 
         {/* Footer nav */}
-        <div className="divider mt-10" />
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 text-sm text-base-content/50">
-          <Link to="/" className="hover:text-primary transition-colors">← Back to Home</Link>
-          <Link to="/privacy" className="hover:text-primary transition-colors">Privacy Policy →</Link>
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <Link to="/" className="nb-btn nb-btn-white px-5 py-2.5 text-sm">
+            ← Back to Home
+          </Link>
+          <Link to="/privacy" className="nb-btn nb-btn-yellow px-5 py-2.5 text-sm">
+            Privacy Policy →
+          </Link>
         </div>
       </div>
     </div>

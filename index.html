@@ -1,18 +1,7 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 
 <head>
-  <!-- Blocking theme script: runs before React to avoid flash of wrong theme -->
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem("theme") || "light";
-        document.documentElement.setAttribute("data-theme", t);
-      } catch (e) {
-        document.documentElement.setAttribute("data-theme", "light");
-      }
-    })();
-  </script>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/*" href="/logo.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -41,12 +30,20 @@
     content="Create or join expiring, anonymous real-time chat rooms. No account needed." />
   <meta name="twitter:image" content="https://bok-bok.vercel.app/og-image.png" />
 
+  <!-- Fonts: Space Grotesk (400, 700) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+
   <!-- Theme -->
-  <meta name="theme-color" content="#6d28d9" />
-  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#FFEB3B" />
+  <meta name="color-scheme" content="light" />
 </head>
 
-<body class="overflow-x-hidden">
+<body class="overflow-x-hidden antialiased min-h-screen">
   <div id="root" class="container mx-auto"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
