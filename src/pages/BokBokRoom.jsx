@@ -108,10 +108,12 @@ const ChatBubble = ({ msg, isMine }) => {
   return (
     <div
       ref={bubbleRef}
-      className={`chat ${isMine ? "chat-end" : "chat-start"} my-1`}
+      className={`flex items-end gap-2.5 my-1 ${
+        isMine ? "justify-end" : "justify-start"
+      }`}
     >
       {!isMine && (
-        <div className="chat-image avatar items-end">
+        <div className="shrink-0">
           <div
             className={`w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-black font-bold text-sm ${getAvatarColor(
               msg.senderName
@@ -121,35 +123,41 @@ const ChatBubble = ({ msg, isMine }) => {
           </div>
         </div>
       )}
-      <div className="chat-header mb-1 text-xs font-bold flex items-center gap-1.5">
-        {!isMine && <span>{msg.senderName}</span>}
-        <time className="font-normal opacity-70">
-          {formatTime(msg.createdAt)}
-        </time>
-        {isMine && msg.delivered && (
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            className="w-4 h-4 text-[#4CAF50] bg-black p-0.5"
-            aria-label="Delivered"
-          >
-            <path
-              fillRule="evenodd"
-              d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z"
-              clipRule="evenodd"
-            />
-          </svg>
-        )}
-      </div>
       <div
-        className={`text-sm sm:text-[15px] leading-relaxed px-3.5 py-2.5 sm:px-4 sm:py-2.5 border-[3px] border-black shadow-[3px_3px_0px_var(--nb-shadow-color)] max-w-[82vw] sm:max-w-[75%] break-words ${
-          isMine
-            ? "bg-[#FFEB3B] text-black font-normal"
-            : "bg-white text-black font-normal"
-        }`}
+        className={`flex flex-col ${
+          isMine ? "items-end" : "items-start"
+        } max-w-[82vw] sm:max-w-[75%]`}
       >
-        {msg.text}
+        <div className="mb-1 text-xs font-bold flex items-center gap-1.5">
+          {!isMine && <span>{msg.senderName}</span>}
+          <time className="font-normal opacity-70">
+            {formatTime(msg.createdAt)}
+          </time>
+          {isMine && msg.delivered && (
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              className="w-4 h-4 text-[#4CAF50] bg-black p-0.5"
+              aria-label="Delivered"
+            >
+              <path
+                fillRule="evenodd"
+                d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z"
+                clipRule="evenodd"
+              />
+            </svg>
+          )}
+        </div>
+        <div
+          className={`w-fit text-sm sm:text-[15px] leading-relaxed px-3.5 py-2.5 sm:px-4 sm:py-2.5 border-[3px] border-black shadow-[3px_3px_0px_var(--nb-shadow-color)] break-words ${
+            isMine
+              ? "bg-[#FFEB3B] text-black font-normal"
+              : "bg-white text-black font-normal"
+          }`}
+        >
+          {msg.text}
+        </div>
       </div>
     </div>
   );
@@ -770,7 +778,11 @@ const BokBokRoom = () => {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="nb-card px-8 py-6 flex items-center gap-3">
-          <span className="loading loading-dots loading-md" />
+          <span className="nb-loading-dots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
           <span className="font-bold text-sm uppercase tracking-wider">
             Loading room...
           </span>
@@ -937,7 +949,7 @@ const BokBokRoom = () => {
           <div className="w-full max-w-3xl mx-auto px-3 sm:px-5 py-4 flex flex-col gap-1 min-h-full">
             {loadingOlder && (
               <div className="flex justify-center py-3">
-                <span className="loading loading-spinner loading-sm" />
+                <span className="nb-spinner" role="status" aria-label="Loading older messages" />
               </div>
             )}
             {!hasMore && messages.length > 0 && (

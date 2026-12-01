@@ -201,56 +201,50 @@ export default function Home() {
               </div>
 
               {/* Received Message (Left) */}
-              <div className="chat chat-start">
-                <div className="chat-image avatar items-end">
-                  <div className="w-10 h-10 border-[3px] border-black shadow-[3px_3px_0px_var(--nb-shadow-color)] overflow-hidden bg-white">
-                    <img
-                      alt="Obi-Wan Kenobi profile"
-                      src="https://img.daisyui.com/images/profile/demo/kenobee@192.webp"
-                    />
+              <div className="flex items-end gap-3">
+                <div className="shrink-0 w-10 h-10 border-[3px] border-black shadow-[3px_3px_0px_var(--nb-shadow-color)] bg-[#2196F3] text-black flex items-center justify-center font-bold text-sm select-none">
+                  OK
+                </div>
+                <div className="flex flex-col items-start max-w-md">
+                  <div className="mb-1 text-xs sm:text-sm font-bold flex items-center gap-2">
+                    <span>Obi-Wan Kenobi</span>
+                    <time className="text-xs font-normal opacity-70">12:45 PM</time>
                   </div>
-                </div>
-                <div className="chat-header mb-1 text-xs sm:text-sm font-bold flex items-center gap-2">
-                  <span>Obi-Wan Kenobi</span>
-                  <time className="text-xs font-normal opacity-70">12:45 PM</time>
-                </div>
-                <div className="bg-white text-black border-[3px] border-black shadow-[4px_4px_0px_var(--nb-shadow-color)] text-sm sm:text-[15px] leading-relaxed px-4 py-3 max-w-md">
-                  You were the Chosen One! It was said that you would destroy
-                  the Sith, not join them!
-                </div>
-                <div className="chat-footer text-xs font-bold mt-1.5 opacity-75">
-                  Delivered
+                  <div className="bg-white text-black border-[3px] border-black shadow-[4px_4px_0px_var(--nb-shadow-color)] text-sm sm:text-[15px] leading-relaxed px-4 py-3">
+                    You were the Chosen One! It was said that you would destroy
+                    the Sith, not join them!
+                  </div>
+                  <div className="text-xs font-bold mt-1.5 opacity-75">
+                    Delivered
+                  </div>
                 </div>
               </div>
 
               {/* Sent Message (Right) */}
-              <div className="chat chat-end">
-                <div className="chat-image avatar items-end">
-                  <div className="w-10 h-10 border-[3px] border-black shadow-[3px_3px_0px_var(--nb-shadow-color)] overflow-hidden bg-[#FFEB3B]">
-                    <img
-                      alt="Anakin profile"
-                      src="https://img.daisyui.com/images/profile/demo/anakeen@192.webp"
-                    />
+              <div className="flex items-end justify-end gap-3">
+                <div className="flex flex-col items-end max-w-md">
+                  <div className="mb-1 text-xs sm:text-sm font-bold flex flex-row-reverse items-center gap-2">
+                    <span>Anakin</span>
+                    <time className="text-xs font-normal opacity-70">12:46 PM</time>
+                  </div>
+                  <div className="bg-[#FFEB3B] text-black border-[3px] border-black shadow-[4px_4px_0px_var(--nb-shadow-color)] text-sm sm:text-[15px] leading-relaxed px-4 py-3 font-bold">
+                    I hate you!
+                  </div>
+                  <div className="text-xs font-bold mt-1.5 inline-flex items-center gap-1">
+                    Seen
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 16 16"
+                      fill="currentColor"
+                      className="w-4 h-4 text-[#4CAF50] bg-black p-0.5"
+                      aria-hidden="true"
+                    >
+                      <path d="M8.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L2.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093L8.95 4.992a.252.252 0 0 1 .02-.022zm-.92 5.14.92.92a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 1 0-1.091-1.028L9.477 9.417l-.485-.486-.943 1.179z" />
+                    </svg>
                   </div>
                 </div>
-                <div className="chat-header mb-1 text-xs sm:text-sm font-bold flex flex-row-reverse items-center gap-2">
-                  <span>Anakin</span>
-                  <time className="text-xs font-normal opacity-70">12:46 PM</time>
-                </div>
-                <div className="bg-[#FFEB3B] text-black border-[3px] border-black shadow-[4px_4px_0px_var(--nb-shadow-color)] text-sm sm:text-[15px] leading-relaxed px-4 py-3 font-bold">
-                  I hate you!
-                </div>
-                <div className="chat-footer text-xs font-bold mt-1.5 inline-flex items-center gap-1">
-                  Seen
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 16 16"
-                    fill="currentColor"
-                    className="w-4 h-4 text-[#4CAF50] bg-black p-0.5"
-                    aria-hidden="true"
-                  >
-                    <path d="M8.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L2.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093L8.95 4.992a.252.252 0 0 1 .02-.022zm-.92 5.14.92.92a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 1 0-1.091-1.028L9.477 9.417l-.485-.486-.943 1.179z" />
-                  </svg>
+                <div className="shrink-0 w-10 h-10 border-[3px] border-black shadow-[3px_3px_0px_var(--nb-shadow-color)] bg-[#FF5252] text-black flex items-center justify-center font-bold text-sm select-none">
+                  AN
                 </div>
               </div>
             </div>

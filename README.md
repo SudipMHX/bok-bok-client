@@ -2,7 +2,7 @@
 
 BokBok is a frictionless, ephemeral public chat platform. Create or join real-time chat rooms instantly — **no account, no sign-up required**. Rooms expire automatically, and all messages are deleted when they do.
 
-> **Frontend** — React + Vite + TailwindCSS + DaisyUI  
+> **Frontend** — React + Vite + TailwindCSS  
 > **Backend** — [bok-bok-server](https://github.com/SudipMHX/bok-bok-server) (Express + MongoDB + Socket.io)
 
 ---
@@ -15,7 +15,7 @@ BokBok is a frictionless, ephemeral public chat platform. Create or join real-ti
 - 💬 **Typing indicators** & online user count
 - 😀 **Emoji picker** built into the composer
 - 🔗 **Invite link** — share a room URL with one click (native share on mobile)
-- 🌍 **Multiple themes** — Light, Dark, Synthwave, Halloween & more via DaisyUI
+- 🎨 **Neubrutalist design** — custom high-contrast UI system
 - 📱 **Fully responsive** — optimised for mobile, tablet, and desktop
 - 🔍 **SEO ready** — per-page meta tags, Open Graph, Twitter Card via `react-helmet-async`
 - 📋 **Terms & Privacy** pages included
@@ -103,7 +103,7 @@ npm run preview   # preview the production build locally
 |---|---|
 | Framework | React 19 |
 | Build tool | Vite 7 |
-| Styling | Tailwind CSS v4 + DaisyUI v5 |
+| Styling | Tailwind CSS v4 |
 | Routing | React Router DOM v7 |
 | Real-time | Socket.IO Client v4 |
 | HTTP | Axios |

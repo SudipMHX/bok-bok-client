@@ -445,11 +445,11 @@ const Room = () => {
       <dialog
         ref={createModalRef}
         id="create_room_modal"
-        className="modal modal-bottom sm:modal-middle backdrop:bg-black/60"
+        className="nb-dialog"
       >
         <div
           ref={createBoxRef}
-          className="modal-box nb-modal-box p-6 sm:p-8 max-w-md w-full"
+          className="nb-modal-box p-6 sm:p-8 max-w-md w-full"
         >
           <div className="flex items-center justify-between gap-3 mb-2">
             <h3 className="font-bold text-2xl sm:text-3xl">
@@ -518,7 +518,7 @@ const Room = () => {
                   name="is_public"
                   type="checkbox"
                   defaultChecked={false}
-                  className="checkbox checkbox-sm rounded-none border-2 border-black checked:bg-[#FFEB3B] checked:text-black"
+                  className="nb-checkbox"
                 />
                 <span className="text-sm font-normal select-none">
                   Make it public (visible in room list)
@@ -541,7 +541,7 @@ const Room = () => {
               disabled={creating}
             >
               {creating ? (
-                <span className="loading loading-spinner loading-sm" />
+                <span className="nb-spinner" aria-hidden="true" />
               ) : (
                 "Create Room"
               )}
@@ -554,11 +554,11 @@ const Room = () => {
       <dialog
         ref={joinModalRef}
         id="join_room_modal"
-        className="modal modal-bottom sm:modal-middle backdrop:bg-black/60"
+        className="nb-dialog"
       >
         <div
           ref={joinBoxRef}
-          className="modal-box nb-modal-box p-6 sm:p-8 max-w-md w-full"
+          className="nb-modal-box p-6 sm:p-8 max-w-md w-full"
         >
           <div className="flex items-center justify-between gap-3 mb-2">
             <h3 className="font-bold text-2xl sm:text-3xl">
@@ -634,7 +634,7 @@ const Room = () => {
               disabled={joining}
             >
               {joining ? (
-                <span className="loading loading-spinner loading-sm" />
+                <span className="nb-spinner" aria-hidden="true" />
               ) : (
                 "Join Room"
               )}

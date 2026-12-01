@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap, useGSAP, MOTION_ALLOWED_QUERY } from "../lib/gsap";
 
 const menuItems = [
@@ -12,6 +12,26 @@ const menuItems = [
 const Header = () => {
   const location = useLocation();
   const navRef = useRef(null);
+  const dropdownRef = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   useGSAP(
     () => {
@@ -66,10 +86,12 @@ const Header = () => {
             })}
           </ul>
 
-          <div className="dropdown dropdown-end lg:hidden">
+          <div ref={dropdownRef} className="relative lg:hidden">
             <button
               type="button"
-              tabIndex={0}
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav-menu"
               aria-label="Open navigation menu"
               className="nb-btn nb-btn-white px-2.5 py-2 text-sm"
             >
@@ -88,28 +110,31 @@ const Header = () => {
                 />
               </svg>
             </button>
-            <ul
-              tabIndex={-1}
-              className="dropdown-content nb-card mt-3 w-52 p-2 z-40 flex flex-col gap-1"
-            >
-              {menuItems.map((item) => {
-                const isActive = location.pathname === item.path;
-                return (
-                  <li key={item.path}>
-                    <Link
-                      to={item.path}
-                      className={`block px-3 py-2 font-bold border-2 transition-colors ${
-                        isActive
-                          ? "bg-[#FFEB3B] text-black border-black shadow-[2px_2px_0px_#000]"
-                          : "border-transparent hover:bg-[#FFEB3B]/40 hover:border-black"
-                      }`}
-                    >
-                      {item.name}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            {menuOpen && (
+              <ul
+                id="mobile-nav-menu"
+                className="nb-card absolute right-0 top-full mt-3 w-52 p-2 z-40 flex flex-col gap-1"
+              >
+                {menuItems.map((item) => {
+                  const isActive = location.pathname === item.path;
+                  return (
+                    <li key={item.path}>
+                      <Link
+                        to={item.path}
+                        onClick={() => setMenuOpen(false)}
+                        className={`block px-3 py-2 font-bold border-2 transition-colors ${
+                          isActive
+                            ? "bg-[#FFEB3B] text-black border-black shadow-[2px_2px_0px_#000]"
+                            : "border-transparent hover:bg-[#FFEB3B]/40 hover:border-black"
+                        }`}
+                      >
+                        {item.name}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
         </div>
       </div>
