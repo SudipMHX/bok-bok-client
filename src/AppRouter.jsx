@@ -7,6 +7,7 @@ import Room from "./pages/Room";
 import Arcade from "./pages/Arcade";
 import ArcadeTable from "./pages/ArcadeTable";
 import Account from "./pages/Account";
+import AdminPanel from "./pages/AdminPanel";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -15,13 +16,15 @@ import BokBokRoom from "./pages/BokBokRoom";
 import PageTransition from "./components/PageTransition";
 import MainLayout from "./layout/MainLayout";
 import RoomLayout from "./layout/RoomLayout";
+import AdminLayout from "./layout/AdminLayout";
 import TermsAndConditions from "./pages/Terms";
 import PrivacyPolicy from "./pages/Privacy";
 
 function App() {
   const location = useLocation();
   const isMessageRoute = location.pathname.match(/^\/room\/[a-zA-Z0-9_-]+$/);
-  const Layout = isMessageRoute ? RoomLayout : MainLayout;
+  const isAdminRoute = location.pathname.startsWith("/admin");
+  const Layout = isAdminRoute ? AdminLayout : isMessageRoute ? RoomLayout : MainLayout;
 
   return (
     <Layout>
@@ -35,6 +38,7 @@ function App() {
           <Route path="/arcade" element={<PageTransition><Arcade /></PageTransition>} />
           <Route path="/arcade/:id" element={<PageTransition><ArcadeTable /></PageTransition>} />
           <Route path="/account" element={<PageTransition><Account /></PageTransition>} />
+          <Route path="/admin" element={<PageTransition><AdminPanel /></PageTransition>} />
           <Route path="/signin" element={<PageTransition><SignIn /></PageTransition>} />
           <Route path="/signup" element={<PageTransition><SignUp /></PageTransition>} />
           <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />

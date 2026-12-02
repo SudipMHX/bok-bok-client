@@ -91,7 +91,7 @@ const Account = () => {
               Sign In
             </Link>
             <Link to="/signup" className="nb-btn nb-btn-blue px-7 py-3 text-sm">
-              Create Unique Username
+              Sign Up
             </Link>
           </div>
           <div className="mt-6 pt-4 border-t-2 border-black flex justify-center gap-4 text-xs font-bold">
@@ -128,8 +128,12 @@ const Account = () => {
             <span className="nb-badge bg-[#4CAF50] text-black border-black">
               Signed In
             </span>
-            <span className="nb-badge bg-white text-black border-black">
-              Unique ID
+            <span
+              className={`nb-badge border-black text-black ${
+                (dashboard?.user?.role || user.role) === "admin" ? "bg-[#FFEB3B]" : "bg-white"
+              }`}
+            >
+              Role: {(dashboard?.user?.role || user.role || "user").toUpperCase()}
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold">
@@ -150,6 +154,11 @@ const Account = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {user.role === "admin" && (
+            <Link to="/admin" className="nb-btn nb-btn-blue px-4 py-2 text-xs">
+              Admin Panel
+            </Link>
+          )}
           <button
             type="button"
             onClick={loadDashboard}
@@ -303,7 +312,7 @@ const Account = () => {
         <section className="nb-card p-6">
           <h2 className="text-xl font-bold mb-4">Recent Arcade Matches</h2>
           {recentMatches.length === 0 ? (
-            <p className="text-sm opacity-75">No multiplayer matches completed yet.</p>
+            <p className="text-sm opacity-75">No arcade matches completed yet.</p>
           ) : (
             <div className="flex flex-col gap-2">
               {recentMatches.map((m, idx) => {
@@ -319,7 +328,7 @@ const Account = () => {
                         {gameTitle} vs {m.opponentName}
                       </div>
                       <div className="opacity-70">
-                        Table #{m.code} · Score {m.scoreLine}
+                        {m.code?.startsWith("BOT") ? "vs Bot" : `Table #${m.code}`} · Score {m.scoreLine}
                       </div>
                     </div>
                     <span

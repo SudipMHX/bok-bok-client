@@ -20,8 +20,8 @@ const SignIn = () => {
       const res = await signInUser({ identifier: identifier.trim(), password });
       const data = res.data?.data;
       if (data?.token && data?.user) {
-        setSession(data.token, data.user);
-        navigate("/account");
+        setSession(data.token, data.user, data.refreshToken);
+        navigate(data.user.role === "admin" ? "/admin" : "/account");
       }
     } catch (err) {
       setError(err.response?.data?.message || "Failed to sign in.");

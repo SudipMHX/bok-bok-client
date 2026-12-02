@@ -1,18 +1,86 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { signUpUser } from "../services/api";
+import { checkUsernameAvailability, signUpUser } from "../services/api";
 import { useAuth } from "../context/useAuth";
+
+const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,24}$/;
 
 const SignUp = () => {
   const navigate = useNavigate();
   const { setSession } = useAuth();
   const [username, setUsername] = useState("");
+  const [checkResult, setCheckResult] = useState({
+    username: "",
+    status: "idle",
+    message: "",
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const trimmedUsername = username.trim();
+  const isValidFormat = USERNAME_REGEX.test(trimmedUsername);
+
+  let usernameStatus = "idle";
+  let usernameMessage = "";
+  if (trimmedUsername) {
+    if (!isValidFormat) {
+      usernameStatus = "invalid";
+      usernameMessage = "3–24 characters using only letters, numbers, or _.";
+    } else if (checkResult.username === trimmedUsername) {
+      usernameStatus = checkResult.status;
+      usernameMessage = checkResult.message;
+    } else {
+      usernameStatus = "checking";
+      usernameMessage = "Checking availability...";
+    }
+  }
+
+  useEffect(() => {
+    if (!trimmedUsername || !USERNAME_REGEX.test(trimmedUsername)) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await checkUsernameAvailability(trimmedUsername, controller.signal);
+        const available = Boolean(res.data?.data?.available);
+        setCheckResult({
+          username: trimmedUsername,
+          status: available ? "available" : "taken",
+          message: available
+            ? `@${trimmedUsername} is available`
+            : `@${trimmedUsername} is already taken`,
+        });
+      } catch (err) {
+        if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
+          return;
+        }
+        if (err?.response?.status === 429) {
+          setCheckResult({
+            username: trimmedUsername,
+            status: "rate_limited",
+            message: err.response?.data?.message || "Too many checks. Try again shortly.",
+          });
+          return;
+        }
+        setCheckResult({
+          username: trimmedUsername,
+          status: "error",
+          message: "",
+        });
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmedUsername]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -37,7 +105,7 @@ const SignUp = () => {
       const res = await signUpUser({ username: cleanUser, email: cleanEmail, password });
       const data = res.data?.data;
       if (data?.token && data?.user) {
-        setSession(data.token, data.user);
+        setSession(data.token, data.user, data.refreshToken);
         navigate("/account");
       }
     } catch (err) {
@@ -90,9 +158,25 @@ const SignUp = () => {
               placeholder="e.g. neon_otter"
               minLength={3}
               maxLength={24}
+              aria-describedby="signup-username-status"
               required
               className="nb-input w-full px-4 py-3 text-sm"
             />
+            {usernameMessage && (
+              <p
+                id="signup-username-status"
+                aria-live="polite"
+                className={`mt-1.5 text-xs font-bold ${
+                  usernameStatus === "available"
+                    ? "text-[#1b5e20]"
+                    : usernameStatus === "taken" || usernameStatus === "invalid" || usernameStatus === "rate_limited"
+                    ? "text-[#b71c1c]"
+                    : "opacity-75"
+                }`}
+              >
+                {usernameMessage}
+              </p>
+            )}
           </div>
 
           <div>
@@ -156,7 +240,7 @@ const SignUp = () => {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || usernameStatus === "taken"}
             className="nb-btn nb-btn-yellow w-full py-3.5 text-base mt-1"
           >
             {loading ? <span className="nb-spinner" /> : "Create Account"}

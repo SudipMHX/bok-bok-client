@@ -5,8 +5,17 @@ import { HelmetProvider } from "react-helmet-async";
 
 vi.mock("../services/api", () => ({
   AUTH_TOKEN_KEY: "bokbok_auth_token",
+  REFRESH_TOKEN_KEY: "bokbok_refresh_token",
+  GUEST_TOKEN_KEY: "bokbok_guest_token",
   AUTH_USER_KEY: "bokbok_auth_user",
   getStoredAuthToken: vi.fn(() => localStorage.getItem("bokbok_auth_token") || ""),
+  getStoredRefreshToken: vi.fn(() => localStorage.getItem("bokbok_refresh_token") || ""),
+  getStoredGuestToken: vi.fn(() => sessionStorage.getItem("bokbok_guest_token") || ""),
+  signOutUser: vi.fn(() => Promise.resolve()),
+  refreshAuthSession: vi.fn(),
+  issueGuestToken: vi.fn(() => Promise.resolve({ data: { data: { token: "guest.jwt.tok" } } })),
+  getAuthMe: vi.fn(() => Promise.resolve({ data: { data: {} } })),
+  checkUsernameAvailability: vi.fn(),
   signUpUser: vi.fn(),
   signInUser: vi.fn(),
   requestPasswordReset: vi.fn(),
@@ -17,6 +26,7 @@ vi.mock("../services/api", () => ({
 }));
 
 import {
+  checkUsernameAvailability,
   getAccountDashboard,
   requestPasswordReset,
   resetPassword,
@@ -55,7 +65,7 @@ describe("BokBok Optional Account, Email SignUp, Forgot Password & /account Dash
     renderApp("/account");
     expect(screen.getByText(/100% Optional/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign In" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Create Unique Username/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Sign Up/i })).toBeInTheDocument();
   });
 
   it("allows signing up with a unique username + email and renders the /account dashboard", async () => {
@@ -148,5 +158,28 @@ describe("BokBok Optional Account, Email SignUp, Forgot Password & /account Dash
     await waitFor(() => {
       expect(screen.getByRole("link", { name: /Go to Sign In/i })).toBeInTheDocument();
     });
+  });
+
+  it("checks username availability in real time on /signup", async () => {
+    checkUsernameAvailability.mockImplementation(async (name) => ({
+      data: { data: { available: name !== "taken_otter" } },
+    }));
+
+    renderApp("/signup");
+
+    const usernameInput = screen.getByLabelText(/Unique Username/i);
+    fireEvent.change(usernameInput, { target: { value: "taken_otter" } });
+
+    await waitFor(() => {
+      expect(screen.getByText("@taken_otter is already taken")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "Create Account" })).toBeDisabled();
+
+    fireEvent.change(usernameInput, { target: { value: "fresh_otter" } });
+
+    await waitFor(() => {
+      expect(screen.getByText("@fresh_otter is available")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "Create Account" })).not.toBeDisabled();
   });
 });

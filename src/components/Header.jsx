@@ -21,6 +21,7 @@ const Header = () => {
   const menuItems = [
     ...baseMenuItems,
     { name: user ? `@${user.username}` : "Account", path: "/account" },
+    ...(user?.role === "admin" ? [{ name: "Admin", path: "/admin" }] : []),
   ];
 
   useEffect(() => {

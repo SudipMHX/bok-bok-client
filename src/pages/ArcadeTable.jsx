@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { io } from "socket.io-client";
-import { getArcadeTable, getStoredAuthToken } from "../services/api";
+import {
+  getArcadeTable,
+  getStoredAuthToken,
+  recordBotArcadeResult,
+  recordGuestBotMatch,
+} from "../services/api";
 import { useAuth } from "../context/useAuth";
 import { generateMysteryAlias, getOrCreateParticipantId } from "../utils/identity";
 import {
@@ -15,6 +20,7 @@ import TicTacToeBoard from "../components/arcade/TicTacToeBoard";
 import ConnectFourBoard from "../components/arcade/ConnectFourBoard";
 import RpsArena from "../components/arcade/RpsArena";
 import WordDuelBoard from "../components/arcade/WordDuelBoard";
+import { gsap, MOTION_ALLOWED_QUERY, prefersReducedMotion, useGSAP } from "../lib/gsap";
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL;
 
@@ -37,7 +43,7 @@ function saveArcadeName(name) {
 const ArcadeTable = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, token, setSession } = useAuth();
 
   const isBotRoute = Boolean(id && id.toLowerCase().startsWith("bot-"));
   const botGameType = isBotRoute ? id.slice(4).toLowerCase() : null;
@@ -49,6 +55,7 @@ const ArcadeTable = () => {
   const [playerName, setPlayerName] = useState(
     () => user?.username || readSavedArcadeName()
   );
+  const effectivePlayerName = user?.username || playerName;
   const [nameInput, setNameInput] = useState(
     () => user?.username || readSavedArcadeName() || generateMysteryAlias()
   );
@@ -67,6 +74,11 @@ const ArcadeTable = () => {
   const [copiedLink, setCopiedLink] = useState(false);
 
   const socketRef = useRef(null);
+  const tableShellRef = useRef(null);
+  const prevScoresRef = useRef(null);
+  const score0Ref = useRef(null);
+  const score1Ref = useRef(null);
+  const recordedBotNoncesRef = useRef(new Set());
 
   // Fetch table metadata for real multiplayer tables (/arcade/:code)
   useEffect(() => {
@@ -88,15 +100,15 @@ const ArcadeTable = () => {
   }, [isBotRoute, isValidTableCode, tableCode]);
 
   const socketMissingError =
-    !isBotRoute && tableStatus === "ready" && playerName && !SOCKET_URL
+    !isBotRoute && tableStatus === "ready" && effectivePlayerName && !SOCKET_URL
       ? "Live multiplayer server URL is not configured."
       : "";
 
   // Connect Socket.IO once player has a name & table exists
   useEffect(() => {
-    if (isBotRoute || tableStatus !== "ready" || !playerName || !SOCKET_URL) return undefined;
+    if (isBotRoute || tableStatus !== "ready" || !effectivePlayerName || !SOCKET_URL) return undefined;
 
-    const authToken = getStoredAuthToken();
+    const authToken = token || getStoredAuthToken();
     const socket = io(SOCKET_URL, {
       transports: ["websocket"],
       ...(authToken ? { auth: { token: authToken } } : {}),
@@ -106,13 +118,16 @@ const ArcadeTable = () => {
     socket.on("connect", () => {
       socket.emit(
         "arcade_join",
-        { code: tableCode, playerName, playerId },
+        { code: tableCode, playerName: effectivePlayerName, playerId },
         (ack) => {
           if (ack?.success) {
             setActiveTable(ack.data);
             setError("");
           } else if (ack?.message) {
             setError(ack.message);
+            if (ack.code === "REGISTERED_USERNAME" && !user?.username) {
+              setPlayerName("");
+            }
           }
         }
       );
@@ -135,7 +150,49 @@ const ArcadeTable = () => {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [isBotRoute, tableStatus, tableCode, playerName, playerId]);
+  }, [isBotRoute, tableStatus, tableCode, effectivePlayerName, playerId, token, user?.username]);
+
+  // Persist completed vs-Bot rounds (signed-in stats + global ArcadeMatch storage)
+  useEffect(() => {
+    if (!activeTable?.isBot || activeTable.status !== "finished") return;
+    const nonce =
+      activeTable.roundNonce ||
+      `${activeTable.gameType}-${(activeTable.scores || [0, 0]).join("-")}`;
+    if (recordedBotNoncesRef.current.has(nonce)) return;
+    recordedBotNoncesRef.current.add(nonce);
+
+    const isDraw = Boolean(activeTable.state?.isDraw);
+    const isWin = !isDraw && activeTable.state?.winner === activeTable.yourIndex;
+    const result = isDraw ? "draw" : isWin ? "win" : "loss";
+    const scoreLine = `${activeTable.scores?.[0] ?? 0}-${activeTable.scores?.[1] ?? 0}`;
+
+    if (token) {
+      recordBotArcadeResult({
+        gameType: activeTable.gameType,
+        result,
+        scoreLine,
+        matchNonce: nonce,
+      })
+        .then((res) => {
+          const updatedUser = res?.data?.data?.user;
+          if (updatedUser) {
+            setSession(token, updatedUser);
+          }
+        })
+        .catch(() => {
+          recordedBotNoncesRef.current.delete(nonce);
+        });
+    } else if (typeof recordGuestBotMatch === "function") {
+      recordGuestBotMatch({
+        gameType: activeTable.gameType,
+        result,
+        scoreLine,
+        playerName: effectivePlayerName || "Guest",
+        playerId,
+        matchNonce: nonce,
+      }).catch(() => {});
+    }
+  }, [activeTable, token, setSession, effectivePlayerName, playerId]);
 
   // Local Bot Turn & Word Duel Race Loop
   useEffect(() => {
@@ -183,7 +240,7 @@ const ArcadeTable = () => {
       setActiveTable(
         createLocalBotMatch(
           activeTable.gameType,
-          playerName || "Player 1",
+          effectivePlayerName || "Player 1",
           activeTable.scores,
           nextStarter
         )
@@ -229,6 +286,74 @@ const ArcadeTable = () => {
     (g) => g.id === (activeTable?.gameType || tableSummary?.gameType || botGameType)
   );
 
+  // Animate table shell entrance once active table mounts
+  const activeKey = activeTable ? `${activeTable.code || "bot"}-${activeTable.gameType}` : "";
+  useGSAP(
+    () => {
+      if (!activeKey) return;
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_ALLOWED_QUERY, () => {
+        gsap.from("[data-table-shell]", {
+          y: 18,
+          scale: 0.97,
+          opacity: 0,
+          duration: 0.4,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        });
+      });
+    },
+    { scope: tableShellRef, dependencies: [activeKey] }
+  );
+
+  // Pulse scoreboard pills when a player scores, and pop the match result bar
+  const score0 = activeTable?.scores?.[0] ?? 0;
+  const score1 = activeTable?.scores?.[1] ?? 0;
+  const matchStatus = activeTable?.status || "";
+
+  useEffect(() => {
+    if (!activeTable) {
+      prevScoresRef.current = null;
+      return;
+    }
+    const prev = prevScoresRef.current;
+    prevScoresRef.current = [score0, score1];
+    if (!prev || prefersReducedMotion()) return;
+
+    if (score0 > prev[0] && score0Ref.current) {
+      gsap.fromTo(
+        score0Ref.current,
+        { scale: 1.28 },
+        { scale: 1, duration: 0.4, ease: "back.out(2.2)", clearProps: "transform" }
+      );
+    }
+    if (score1 > prev[1] && score1Ref.current) {
+      gsap.fromTo(
+        score1Ref.current,
+        { scale: 1.28 },
+        { scale: 1, duration: 0.4, ease: "back.out(2.2)", clearProps: "transform" }
+      );
+    }
+  }, [activeTable, score0, score1]);
+
+  useGSAP(
+    () => {
+      if (matchStatus !== "finished") return;
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_ALLOWED_QUERY, () => {
+        gsap.from("[data-match-result]", {
+          y: 16,
+          scale: 0.92,
+          opacity: 0,
+          duration: 0.42,
+          ease: "back.out(1.8)",
+          clearProps: "transform,opacity",
+        });
+      });
+    },
+    { scope: tableShellRef, dependencies: [matchStatus] }
+  );
+
   if ((isBotRoute && !botMeta) || tableStatus === "notfound") {
     return (
       <div className="min-h-[75vh] flex items-center justify-center px-4">
@@ -263,8 +388,8 @@ const ArcadeTable = () => {
     );
   }
 
-  // Invited visitor with no saved nickname yet
-  if (!isBotRoute && !playerName) {
+  // Invited visitor with no saved nickname yet (never shown if signed in)
+  if (!isBotRoute && !effectivePlayerName) {
     return (
       <div className="min-h-[75vh] flex items-center justify-center px-4">
         <Helmet>
@@ -286,11 +411,17 @@ const ArcadeTable = () => {
             {tableSummary?.hostName ? `${tableSummary.hostName} is waiting at this table. ` : ""}
             Pick any nickname to join — no account required.
           </p>
+          {error && (
+            <div role="alert" className="mb-4 p-3 bg-[#FF5252] border-[3px] border-black font-bold text-xs">
+              {error}
+            </div>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               const clean = nameInput.trim();
               if (!clean) return;
+              setError("");
               saveArcadeName(clean);
               setPlayerName(clean);
             }}
@@ -325,7 +456,7 @@ const ArcadeTable = () => {
   }
 
   return (
-    <div className="min-h-screen max-w-3xl mx-auto px-2 sm:px-6 pt-8 pb-16">
+    <div ref={tableShellRef} className="min-h-screen max-w-3xl mx-auto px-2 sm:px-6 pt-8 pb-16">
       <Helmet>
         <title>
           {activeMeta?.title || "Arcade"} {isBotRoute ? "vs Bot" : `#${tableCode}`} — BokBok
@@ -356,11 +487,23 @@ const ArcadeTable = () => {
       )}
 
       {!activeTable ? (
-        <div className="nb-card p-8 text-center">
+        <div className="nb-card p-8 text-center flex flex-col items-center gap-3">
           <p className="font-bold text-sm">Connecting to table #{tableCode}...</p>
+          {!user?.username && error && (
+            <button
+              type="button"
+              onClick={() => {
+                setPlayerName("");
+                setError("");
+              }}
+              className="nb-btn nb-btn-yellow px-4 py-2 text-xs"
+            >
+              Change Player Name
+            </button>
+          )}
         </div>
       ) : (
-        <div className="nb-card-lg p-5 sm:p-8">
+        <div data-table-shell className="nb-card-lg p-5 sm:p-8">
           {/* Header & Scoreboard */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b-[3px] border-black">
             <div>
@@ -377,11 +520,11 @@ const ArcadeTable = () => {
                 )}
               </div>
               <div className="text-sm font-bold flex flex-wrap items-center gap-2 mt-2">
-                <span className="px-2 py-0.5 bg-[#FFEB3B] border-2 border-black">
+                <span ref={score0Ref} className="inline-block px-2 py-0.5 bg-[#FFEB3B] border-2 border-black">
                   {activeTable.players[0]?.name || "Player 1"}: {activeTable.scores[0]}
                 </span>
                 <span>vs</span>
-                <span className="px-2 py-0.5 bg-[#2196F3] border-2 border-black">
+                <span ref={score1Ref} className="inline-block px-2 py-0.5 bg-[#2196F3] border-2 border-black">
                   {activeTable.players[1]?.name || "Waiting..."}: {activeTable.scores[1]}
                 </span>
               </div>
@@ -448,7 +591,10 @@ const ArcadeTable = () => {
 
           {/* Match Result & Rematch */}
           {activeTable.status === "finished" && (
-            <div className="mt-6 pt-5 border-t-[3px] border-black flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div
+              data-match-result
+              className="mt-6 pt-5 border-t-[3px] border-black flex flex-col sm:flex-row items-center justify-between gap-3"
+            >
               <div className="text-base sm:text-lg font-bold">
                 {activeTable.state.isDraw
                   ? "It's a Draw!"

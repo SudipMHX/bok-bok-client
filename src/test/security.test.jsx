@@ -4,13 +4,23 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 
 vi.mock('../services/api', () => ({
+  AUTH_TOKEN_KEY: 'bokbok_auth_token',
+  REFRESH_TOKEN_KEY: 'bokbok_refresh_token',
+  GUEST_TOKEN_KEY: 'bokbok_guest_token',
+  AUTH_USER_KEY: 'bokbok_auth_user',
   getRoomById: vi.fn(),
   getMessages: vi.fn(),
   verifyRoomAccess: vi.fn(),
   toggleRoomLock: vi.fn(),
   createOneTimeInvite: vi.fn(),
   burnRoomNow: vi.fn(),
-  getStoredAuthToken: vi.fn(() => ''),
+  getStoredAuthToken: vi.fn(() => localStorage.getItem('bokbok_auth_token') || ''),
+  getStoredRefreshToken: vi.fn(() => localStorage.getItem('bokbok_refresh_token') || ''),
+  getStoredGuestToken: vi.fn(() => sessionStorage.getItem('bokbok_guest_token') || ''),
+  signOutUser: vi.fn(() => Promise.resolve()),
+  refreshAuthSession: vi.fn(),
+  issueGuestToken: vi.fn(() => Promise.resolve({ data: { data: { token: 'guest.jwt.tok' } } })),
+  getAuthMe: vi.fn(() => Promise.resolve({ data: { data: {} } })),
 }));
 
 vi.mock('socket.io-client', () => ({
@@ -22,6 +32,7 @@ vi.mock('socket.io-client', () => ({
 }));
 
 import { getRoomById, getMessages } from '../services/api';
+import { AuthProvider } from '../context/AuthContext';
 import BokBokRoom from '../pages/BokBokRoom';
 import Home from '../pages/Home';
 import Footer from '../components/Footer';
@@ -251,5 +262,43 @@ describe('BokBok Frontend Security Tests', () => {
     await waitFor(() => {
       expect(screen.getByText('Home Landing')).toBeInTheDocument();
     });
+  });
+
+  it('skips room name prompt automatically when signed in', async () => {
+    localStorage.setItem('bokbok_auth_token', 'signed_tok');
+    localStorage.setItem(
+      'bokbok_auth_user',
+      JSON.stringify({ id: 'u1', username: 'SignedInOtter', email: 's@example.com' })
+    );
+
+    getRoomById.mockResolvedValue({
+      data: {
+        data: {
+          roomId: 'direct123',
+          roomName: 'Signed-In Room',
+          isE2EE: false,
+          expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+        },
+      },
+    });
+    getMessages.mockResolvedValue({ data: { data: { messages: [] } } });
+
+    render(
+      <HelmetProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/room/direct123']}>
+            <Routes>
+              <Route path="/room/:id" element={<BokBokRoom />} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </HelmetProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('SignedInOtter')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/What's your name\?/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Shuffle/i })).toBeNull();
   });
 });

@@ -125,6 +125,7 @@ export function createLocalBotMatch(gameType, playerName, scores = [0, 0], start
   return {
     code: "BOT",
     isBot: true,
+    roundNonce: `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
     gameType,
     status: "playing",
     players: [

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { gsap, prefersReducedMotion } from "../../lib/gsap";
 
 const KEY_ROWS = [
   ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
@@ -21,6 +22,81 @@ const WordDuelBoard = ({ table, onMove }) => {
 
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
+
+  const boardRef = useRef(null);
+  const prevDraftLenRef = useRef(0);
+  const prevCommittedRef = useRef(0);
+  const prevOppLenRef = useRef(0);
+
+  // Pop active tile on keystroke
+  useEffect(() => {
+    const prevLen = prevDraftLenRef.current;
+    prevDraftLenRef.current = draft.length;
+    if (draft.length <= prevLen || prefersReducedMotion() || !boardRef.current) return;
+    const tile = boardRef.current.querySelector(
+      `[data-wd-tile="${myGuesses.length}-${draft.length - 1}"]`
+    );
+    if (tile) {
+      gsap.fromTo(
+        tile,
+        { scale: 1.18 },
+        { scale: 1, duration: 0.16, ease: "back.out(2.2)", clearProps: "transform" }
+      );
+    }
+  }, [draft.length, myGuesses.length]);
+
+  // Sequential tile flip when a row is committed
+  useEffect(() => {
+    const prevCount = prevCommittedRef.current;
+    prevCommittedRef.current = myGuesses.length;
+    if (myGuesses.length <= prevCount || prefersReducedMotion() || !boardRef.current) return;
+    const tiles = boardRef.current.querySelectorAll(
+      `[data-wd-row="${myGuesses.length - 1}"] [data-wd-tile]`
+    );
+    if (!tiles.length) return;
+    gsap.fromTo(
+      tiles,
+      { rotateX: -90, scale: 0.92 },
+      {
+        rotateX: 0,
+        scale: 1,
+        duration: 0.34,
+        stagger: 0.08,
+        ease: "back.out(1.4)",
+        clearProps: "transform",
+      }
+    );
+  }, [myGuesses.length]);
+
+  // Shake active row on incomplete-word error
+  useEffect(() => {
+    if (!error || prefersReducedMotion() || !boardRef.current) return;
+    const row = boardRef.current.querySelector(`[data-wd-row="${myGuesses.length}"]`);
+    if (row) {
+      gsap.to(row, {
+        keyframes: [{ x: -6 }, { x: 6 }, { x: -4 }, { x: 4 }, { x: 0 }],
+        duration: 0.3,
+        clearProps: "transform",
+      });
+    }
+  }, [error, myGuesses.length]);
+
+  // Pop opponent mini-row when opponent submits a guess
+  useEffect(() => {
+    const prevOpp = prevOppLenRef.current;
+    prevOppLenRef.current = oppGuesses.length;
+    if (oppGuesses.length <= prevOpp || prefersReducedMotion() || !boardRef.current) return;
+    const oppRow = boardRef.current.querySelector(
+      `[data-wd-opp-row="${oppGuesses.length - 1}"]`
+    );
+    if (oppRow) {
+      gsap.fromTo(
+        oppRow,
+        { scale: 0.85 },
+        { scale: 1, duration: 0.28, ease: "back.out(2)", clearProps: "transform" }
+      );
+    }
+  }, [oppGuesses.length]);
 
   const handleKey = (key) => {
     if (!canType) return;
@@ -73,7 +149,7 @@ const WordDuelBoard = ({ table, onMove }) => {
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 w-full">
+    <div ref={boardRef} className="flex flex-col items-center gap-4 w-full">
       {state.secretWord && (
         <div className="nb-badge bg-[#FFEB3B] text-black border-black text-sm">
           Secret Word: {state.secretWord}
@@ -87,7 +163,7 @@ const WordDuelBoard = ({ table, onMove }) => {
             const committed = myGuesses[rIdx];
             const isCurrentRow = rIdx === myGuesses.length && canType;
             return (
-              <div key={rIdx} className="grid grid-cols-5 gap-1.5">
+              <div key={rIdx} data-wd-row={rIdx} className="grid grid-cols-5 gap-1.5">
                 {Array.from({ length: 5 }).map((__, cIdx) => {
                   const ch = committed
                     ? committed.word?.[cIdx] || ""
@@ -98,6 +174,7 @@ const WordDuelBoard = ({ table, onMove }) => {
                   return (
                     <div
                       key={cIdx}
+                      data-wd-tile={`${rIdx}-${cIdx}`}
                       className={`w-11 h-11 sm:w-12 sm:h-12 border-[3px] border-black flex items-center justify-center font-bold text-lg sm:text-xl select-none ${
                         pat ? PATTERN_STYLES[pat] : "bg-white text-black"
                       }`}
@@ -119,7 +196,7 @@ const WordDuelBoard = ({ table, onMove }) => {
           {Array.from({ length: state.maxAttempts || 6 }).map((_, rIdx) => {
             const oppRow = oppGuesses[rIdx];
             return (
-              <div key={rIdx} className="grid grid-cols-5 gap-1">
+              <div key={rIdx} data-wd-opp-row={rIdx} className="grid grid-cols-5 gap-1">
                 {Array.from({ length: 5 }).map((__, cIdx) => {
                   const pat = oppRow?.pattern?.[cIdx];
                   return (

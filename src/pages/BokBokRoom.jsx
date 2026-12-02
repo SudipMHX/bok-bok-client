@@ -23,6 +23,7 @@ import {
   wipeAllLocalBokBokTraces,
 } from "../utils/identity";
 import { decryptMessage, encryptMessage, extractKeyFromHash } from "../utils/e2ee";
+import { useAuth } from "../context/useAuth";
 import ChatBubble from "../components/room/ChatBubble";
 import BattleModal from "../components/room/BattleModal";
 import {
@@ -162,7 +163,7 @@ const NotFound = ({ roomId }) => {
 
 // ─── Name Prompt ──────────────────────────────────────────────────────────────
 
-const NamePrompt = ({ roomId, onSet }) => {
+const NamePrompt = ({ roomId, onSet, initialError = "" }) => {
   const [val, setVal] = useState("");
   const [disposable, setDisposable] = useState(false);
   const cardRef = useRef(null);
@@ -214,6 +215,11 @@ const NamePrompt = ({ roomId, onSet }) => {
         <p className="opacity-80 mb-5 text-sm">
           Pick any nickname or generate a mystery alias for this session.
         </p>
+        {initialError && (
+          <div role="alert" className="mb-4 p-3 bg-[#FF5252] border-2 border-black text-xs font-bold">
+            {initialError}
+          </div>
+        )}
         <form onSubmit={handle} className="flex flex-col gap-4">
           <input
             autoFocus
@@ -253,10 +259,19 @@ const BokBokRoom = () => {
   const { id: roomId } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuth();
 
   const [roomInfo, setRoomInfo] = useState(null);
   const [roomStatus, setRoomStatus] = useState("loading"); // loading | ok | notfound
-  const [senderName, setSenderName] = useState(() => readStoredName(roomId));
+  const [customSenderName, setCustomSenderName] = useState(() => readStoredName(roomId));
+  const [confessionAlias, setConfessionAlias] = useState("");
+  const [nameRejectError, setNameRejectError] = useState("");
+  const roomTemplate = roomInfo?.template || "standard";
+  const senderName = user?.username
+    ? roomTemplate === "confession"
+      ? confessionAlias || user.username
+      : user.username
+    : customSenderName;
   const [isDisposable, setIsDisposable] = useState(
     () => readStoredSessionName(roomId).disposable
   );
@@ -316,7 +331,6 @@ const BokBokRoom = () => {
   const [oneTimeUrl, setOneTimeUrl] = useState("");
   const [oneTimeCopied, setOneTimeCopied] = useState(false);
   const [whisperTarget, setWhisperTarget] = useState(null);
-  const roomTemplate = roomInfo?.template || "standard";
 
   // ── Validate room & redeem optional 1-time invite token ──────────────────
   useEffect(() => {
@@ -485,12 +499,27 @@ const BokBokRoom = () => {
         setParticipantId(serverPid);
       }
       if (assignedName && joinedTpl === "confession" && assignedName !== senderName) {
-        setSenderName(assignedName);
+        if (user?.username) {
+          setConfessionAlias(assignedName);
+        } else {
+          setCustomSenderName(assignedName);
+        }
       }
     });
 
     socket.on("error", (payload) => {
       const errMsg = payload?.message || "A connection or room error occurred.";
+      if (payload?.code === "REGISTERED_USERNAME" && !user?.username) {
+        setNameRejectError(errMsg);
+        setCustomSenderName("");
+        try {
+          localStorage.removeItem(`bokbok_name_${roomId}`);
+          sessionStorage.removeItem(`bokbok_name_${roomId}`);
+        } catch {
+          // ignore
+        }
+        return;
+      }
       setSocketError(errMsg);
       if (errMsg.toLowerCase().includes("expired")) {
         setIsExpired(true);
@@ -637,7 +666,7 @@ const BokBokRoom = () => {
       clearTimeout(typingTimerRef.current);
       socket.disconnect();
     };
-  }, [roomStatus, senderName, roomId, participantId, needsPasscode, accessTicket, e2eeKey]);
+  }, [roomStatus, senderName, roomId, participantId, needsPasscode, accessTicket, e2eeKey, user?.username]);
 
   // ── Auto-scroll on mount / initial load only ──────────────────────────────
   useEffect(() => {
@@ -865,10 +894,10 @@ const BokBokRoom = () => {
   };
 
   const handleShuffleAlias = () => {
-    if (roomTemplate === "confession") return;
+    if (user?.username || roomTemplate === "confession") return;
     const nextAlias = generateMysteryAlias();
     saveSessionName(roomId, nextAlias, isDisposable);
-    setSenderName(nextAlias);
+    setCustomSenderName(nextAlias);
     socketRef.current?.emit("join_room", {
       roomId,
       senderName: nextAlias,
@@ -1219,9 +1248,11 @@ const BokBokRoom = () => {
     return (
       <NamePrompt
         roomId={roomId}
+        initialError={nameRejectError}
         onSet={(name, disposable = false) => {
+          setNameRejectError("");
           setIsDisposable(disposable);
-          setSenderName(name);
+          setCustomSenderName(name);
         }}
       />
     );
@@ -1263,7 +1294,7 @@ const BokBokRoom = () => {
               </h1>
               <p className="text-[11px] leading-none mt-1 truncate flex items-center gap-1.5">
                 <span className="font-bold">{senderName}</span>
-                {roomTemplate !== "confession" && (
+                {!user?.username && roomTemplate !== "confession" && (
                   <button
                     type="button"
                     onClick={handleShuffleAlias}

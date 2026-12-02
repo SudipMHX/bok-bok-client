@@ -6,6 +6,7 @@ import { gsap, useGSAP, MOTION_ALLOWED_QUERY, prefersReducedMotion } from "../li
 import { ROOM_TEMPLATES } from "../components/room/roomConstants";
 import { saveAccessTicket, saveAdminToken } from "../utils/identity";
 import { generateE2eeKey } from "../utils/e2ee";
+import { useAuth } from "../context/useAuth";
 
 const getStoredName = (roomId) => {
   try {
@@ -24,6 +25,7 @@ const cardBadgeColors = [
 
 const Room = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const containerRef = useRef(null);
   const createModalRef = useRef(null);
   const joinModalRef = useRef(null);
@@ -177,15 +179,22 @@ const Room = () => {
       setJoining(true);
       await getRoomById(roomId);
 
+      if (user?.username) {
+        joinModalRef.current?.close();
+        form.reset();
+        navigate(`/room/${roomId}`);
+        return;
+      }
+
       const storedName = getStoredName(roomId);
-      const finalName = inputName || storedName;
+      const finalName = inputName || storedName || "";
 
       if (!finalName) {
         setJoinError("A name is required for new rooms.");
         return;
       }
 
-      if (finalName) {
+      if (inputName || storedName) {
         localStorage.setItem(`bokbok_name_${roomId}`, finalName);
       }
       joinModalRef.current?.close();
@@ -204,7 +213,7 @@ const Room = () => {
 
   const handleQuickJoin = (roomId) => {
     const existingName = getStoredName(roomId);
-    if (existingName) {
+    if (existingName || user?.username) {
       navigate(`/room/${roomId}`);
       return;
     }
@@ -751,25 +760,34 @@ const Room = () => {
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="join-room-name"
-                className="block font-bold text-sm mb-1.5"
-              >
-                Your Name (Optional if previously joined)
-              </label>
-              <input
-                id="join-room-name"
-                type="text"
-                name="name"
-                className="nb-input w-full px-3.5 py-2.5 text-sm"
-                placeholder="Type Your Name"
-                maxLength={30}
-              />
-              <p className="text-xs opacity-75 mt-1.5">
-                Leave blank to use your previously saved name for this room
-              </p>
-            </div>
+            {user?.username ? (
+              <div className="p-3 border-2 border-black bg-[#FFFBEB] flex items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase opacity-75">Joining as</span>
+                <span className="nb-badge bg-[#FFEB3B] text-black border-black">
+                  @{user.username}
+                </span>
+              </div>
+            ) : (
+              <div>
+                <label
+                  htmlFor="join-room-name"
+                  className="block font-bold text-sm mb-1.5"
+                >
+                  Your Name (Optional if previously joined)
+                </label>
+                <input
+                  id="join-room-name"
+                  type="text"
+                  name="name"
+                  className="nb-input w-full px-3.5 py-2.5 text-sm"
+                  placeholder="Type Your Name"
+                  maxLength={30}
+                />
+                <p className="text-xs opacity-75 mt-1.5">
+                  Leave blank to use your previously saved name for this room
+                </p>
+              </div>
+            )}
 
             {joinError && (
               <div

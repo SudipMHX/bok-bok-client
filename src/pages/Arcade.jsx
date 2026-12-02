@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { io } from "socket.io-client";
@@ -6,6 +6,7 @@ import { createArcadeTable, getArcadeTables } from "../services/api";
 import { useAuth } from "../context/useAuth";
 import { generateMysteryAlias, getOrCreateParticipantId } from "../utils/identity";
 import { ARCADE_CATALOG } from "../components/arcade/arcadeConstants";
+import { gsap, MOTION_ALLOWED_QUERY, useGSAP } from "../lib/gsap";
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL;
 
@@ -24,6 +25,7 @@ const Arcade = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const containerRef = useRef(null);
 
   const [playerId] = useState(() => getOrCreateParticipantId("arcade"));
   const [playerName, setPlayerName] = useState(() => readInitialPlayerName(user?.username));
@@ -39,6 +41,51 @@ const Arcade = () => {
       navigate(`/arcade/${legacyTable.trim().toUpperCase()}`, { replace: true });
     }
   }, [searchParams, navigate]);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_ALLOWED_QUERY, () => {
+        gsap.from("[data-arcade-hero]", {
+          y: 22,
+          opacity: 0,
+          duration: 0.45,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        });
+        gsap.from("[data-arcade-card]", {
+          y: 24,
+          scale: 0.96,
+          opacity: 0,
+          duration: 0.45,
+          stagger: 0.07,
+          delay: 0.12,
+          ease: "back.out(1.4)",
+          clearProps: "transform,opacity",
+        });
+      });
+    },
+    { scope: containerRef }
+  );
+
+  useGSAP(
+    () => {
+      if (publicTables.length === 0) return;
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_ALLOWED_QUERY, () => {
+        gsap.from("[data-open-table]", {
+          y: 14,
+          opacity: 0,
+          duration: 0.35,
+          stagger: 0.05,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+        });
+      });
+    },
+    { scope: containerRef, dependencies: [publicTables.length] }
+  );
 
   const updatePlayerName = (val) => {
     const clean = val.slice(0, 30);
@@ -77,7 +124,8 @@ const Arcade = () => {
   }, []);
 
   const safeName = () => {
-    const clean = playerName.trim() || user?.username || generateMysteryAlias();
+    if (user?.username) return user.username;
+    const clean = playerName.trim() || generateMysteryAlias();
     try {
       localStorage.setItem("bokbok_arcade_name", clean);
     } catch {
@@ -122,7 +170,7 @@ const Arcade = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center pb-16">
+    <div ref={containerRef} className="min-h-screen flex flex-col items-center pb-16">
       <Helmet>
         <title>Arcade — BokBok Multiplayer Games</title>
         <meta
@@ -133,7 +181,7 @@ const Arcade = () => {
 
       {/* Hero Header */}
       <section className="w-full max-w-5xl mx-auto px-2 sm:px-6 pt-10 pb-8 text-center">
-        <div className="mb-4 flex justify-center gap-2 flex-wrap">
+        <div data-arcade-hero className="mb-4 flex justify-center gap-2 flex-wrap">
           <span className="nb-badge bg-[#4CAF50] text-black border-black">
             No Login · Play Instantly
           </span>
@@ -147,44 +195,60 @@ const Arcade = () => {
             </Link>
           )}
         </div>
-        <h1 className="text-4xl sm:text-6xl font-bold tracking-tight mb-4 leading-[1.08]">
+        <h1 data-arcade-hero className="text-4xl sm:text-6xl font-bold tracking-tight mb-4 leading-[1.08]">
           BokBok{" "}
           <span className="inline-block bg-[#FFEB3B] text-black px-3 py-0.5 border-[3px] border-black shadow-[5px_5px_0px_var(--nb-shadow-color)]">
             Arcade
           </span>
         </h1>
-        <p className="text-base sm:text-lg opacity-85 max-w-2xl mx-auto leading-relaxed">
+        <p data-arcade-hero className="text-base sm:text-lg opacity-85 max-w-2xl mx-auto leading-relaxed">
           Every game opens a dedicated <span className="font-mono font-bold">/arcade/:id</span>{" "}
           table with a shareable invite link — anyone can play without signing in.
         </p>
       </section>
 
       {/* Nickname & Join Code Bar */}
-      <section className="w-full max-w-5xl mx-auto px-2 sm:px-6 mb-8">
+      <section data-arcade-hero className="w-full max-w-5xl mx-auto px-2 sm:px-6 mb-8">
         <div className="nb-card p-4 sm:p-5 flex flex-col md:flex-row items-stretch md:items-end justify-between gap-4">
-          <div className="flex-1">
-            <label htmlFor="arcade-nickname" className="block text-xs font-bold mb-1.5">
-              Your Player Name (No login needed)
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                id="arcade-nickname"
-                type="text"
-                value={playerName}
-                onChange={(e) => updatePlayerName(e.target.value)}
-                maxLength={30}
-                placeholder="Pick any nickname"
-                className="nb-input flex-1 px-3 py-2 text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => updatePlayerName(generateMysteryAlias())}
-                className="nb-btn nb-btn-white px-3 py-2 text-xs shrink-0"
-              >
-                Shuffle
-              </button>
+          {user?.username ? (
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="text-xs font-bold mb-1.5 uppercase opacity-75">
+                Player Identity (Locked to Account)
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="nb-badge bg-[#FFEB3B] text-black border-black text-sm px-3 py-1.5">
+                  @{user.username}
+                </span>
+                <span className="nb-badge bg-[#4CAF50] text-black border-black">
+                  Signed In · Verified
+                </span>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex-1">
+              <label htmlFor="arcade-nickname" className="block text-xs font-bold mb-1.5">
+                Your Player Name (No login needed)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="arcade-nickname"
+                  type="text"
+                  value={playerName}
+                  onChange={(e) => updatePlayerName(e.target.value)}
+                  maxLength={30}
+                  placeholder="Pick any nickname"
+                  className="nb-input flex-1 px-3 py-2 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => updatePlayerName(generateMysteryAlias())}
+                  className="nb-btn nb-btn-white px-3 py-2 text-xs shrink-0"
+                >
+                  Shuffle
+                </button>
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleJoinByCode} className="flex items-end gap-2">
             <div>
@@ -226,7 +290,7 @@ const Arcade = () => {
       <section className="w-full max-w-5xl mx-auto px-2 sm:px-6 mb-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           {ARCADE_CATALOG.map((game) => (
-            <article key={game.id} className="nb-card p-6 flex flex-col justify-between gap-5">
+            <article key={game.id} data-arcade-card className="nb-card p-6 flex flex-col justify-between gap-5">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className={`nb-badge ${game.badgeBg} text-black border-black`}>
@@ -292,6 +356,7 @@ const Arcade = () => {
               return (
                 <div
                   key={t.code}
+                  data-open-table
                   className="nb-card p-4 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
